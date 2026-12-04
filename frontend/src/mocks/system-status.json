@@ -1,0 +1,52 @@
+{
+  "instance_id": "api2",
+  "app_version": "1.1.0",
+  "instances": [
+    {
+      "id": "api1",
+      "version": "1.1.0",
+      "ready": true
+    },
+    {
+      "id": "api2",
+      "version": "1.1.0",
+      "ready": true
+    }
+  ],
+  "database": "ok",
+  "event_store_writable": true,
+  "read_only": false,
+  "worker": {
+    "heartbeat_age_s": 4,
+    "healthy": true
+  },
+  "outbox": {
+    "depth": 0,
+    "oldest_age_s": 0
+  },
+  "telemetry": {
+    "mode": "failover",
+    "path_in_use": "live",
+    "last_failover_at": null
+  },
+  "ai": {
+    "chain": [
+      {
+        "adapter": "gemini_live",
+        "breaker": "closed"
+      },
+      {
+        "adapter": "ollama_qwen",
+        "breaker": "closed"
+      },
+      {
+        "adapter": "rules",
+        "breaker": "n/a"
+      }
+    ]
+  },
+  "kill_switch": false,
+  "monitored_service": {
+    "payments-api": "up"
+  }
+}
