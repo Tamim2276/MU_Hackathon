@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { Banners } from "@/components/Banners";
+import { Nav, NavFallback } from "@/components/Nav";
+import { RoleProvider } from "@/components/RoleProvider";
+import { TopBar } from "@/components/TopBar";
+
 import "./globals.css";
 
 // System font stack (no next/font/google): the build must work offline at the venue and in Docker.
@@ -10,7 +17,16 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
+        <RoleProvider>
+          <TopBar />
+          <Suspense fallback={<NavFallback />}>
+            <Nav />
+          </Suspense>
+          <Banners />
+          <div className="flex-1">{children}</div>
+        </RoleProvider>
+      </body>
     </html>
   );
 }
