@@ -7,6 +7,7 @@ H: the failed roll back is refused (value guard) -> ESCALATED, no retry.
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from chabagan.domain.attribution.mechanisms import PLAN_MECHANISM, plan_mechanism
@@ -72,6 +73,13 @@ def test_a_plan_from_the_attribution_then_close_only_after_verification() -> Non
         if r.status_code == 200:
             break
     assert r.status_code == 200 and r.json()["status"] == "RESOLVED"
+    # the closure states the error budget this incident consumed (plan 4.13), also in the event history
+    budget = r.json()["budget"]
+    assert budget["consumed"] == pytest.approx(1.6547, abs=0.001)  # detection 1.6435 + errors to the fix
+    assert budget["consumed"] + budget["remaining"] == pytest.approx(100)
+    events = c.get("incident_service").history(inc)
+    resolved = [e for e in events if e.event_type.value == "incident_resolved"]
+    assert resolved and resolved[0].payload["budget"]["consumed"] > 0  # failed requests, kept on the event
     assert client.post(f"/incidents/{inc}/closure", json={}, headers={"X-Role": "viewer"}).status_code == 403
 
 

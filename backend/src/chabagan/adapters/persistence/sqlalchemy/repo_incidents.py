@@ -32,6 +32,8 @@ _FROM_SNAPSHOT = (
     "recovery_verified",
     "reopen_count",
     "escalation_reasons",
+    "budget_consumed",
+    "budget_remaining",
 )
 
 

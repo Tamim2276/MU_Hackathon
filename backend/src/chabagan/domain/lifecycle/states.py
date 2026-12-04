@@ -77,7 +77,7 @@ class IncidentState:
     def escalate(self, inc: Incident, by: Stamp, reason: str) -> None:
         self._refuse(S.ESCALATED)
 
-    def close(self, inc: Incident, by: Stamp, note: str) -> None:
+    def close(self, inc: Incident, by: Stamp, note: str, budget: dict | None = None) -> None:
         self._refuse(S.RESOLVED)
 
     def resume(self, inc: Incident, by: Stamp, reason: str) -> None:
@@ -211,11 +211,11 @@ class Verifying(_CanEscalate):
         else:
             inc._move(S.PLANNING, E.VERIFICATION_FAILED, by, note=reason, payload={"reason": reason})
 
-    def close(self, inc: Incident, by: Stamp, note: str) -> None:
+    def close(self, inc: Incident, by: Stamp, note: str, budget: dict | None = None) -> None:
         if not inc.recovery_verified:
             inc._record(E.CLOSURE_REFUSED, by, note="no recorded recovery verification")
             raise VerificationMissing(inc.id)
-        inc._move(S.RESOLVED, E.INCIDENT_RESOLVED, by, note=note)
+        inc._move(S.RESOLVED, E.INCIDENT_RESOLVED, by, note=note, payload={"budget": budget or {}})
 
 
 class Escalated(IncidentState):
