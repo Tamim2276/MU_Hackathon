@@ -5,6 +5,7 @@ reasoning:
   fault_file: fixtures/agentic/llm-faults.json
   llm:
     chain: [gemini_live, ollama_qwen]   # tried in order; the rules adapter is always the final fallback
+                                        # ollama_qwen is not built yet (CP2): the wiring skips it
     gemini_live:
       model: gemini-3.8-live            # key from env GEMINI_API_KEY (never in a file that is committed)
       api_version: v1beta

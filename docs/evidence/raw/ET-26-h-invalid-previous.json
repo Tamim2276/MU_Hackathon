@@ -1,14 +1,16 @@
 {
   "id": "ET-26",
-  "generated_at": "2026-12-04T14:25:36Z",
-  "commit": "2a22a62",
+  "generated_at": "2026-12-04T15:23:23Z",
+  "commit": "d71e552",
   "seed": 20261203,
   "tests": {
-    "attribution/test_attribute_cause.py::test_h_is_declined_to_review_with_the_invalid_rollback_noted": "passed",
+    "attribution/test_attribute_cause.py::test_h_attributes_the_failed_rollback_and_its_plan_is_the_refused_rollback": "passed",
+    "attribution/test_attribute_cause.py::test_failed_remediation_needs_every_piece_on_record": "passed",
     "attribution/test_candidates.py::test_h_previous_value_is_flagged_invalid[part1]": "passed",
     "attribution/test_candidates.py::test_h_previous_value_is_flagged_invalid[corrected]": "passed",
     "attribution/test_ranking.py::test_h_previous_value_invalid_and_not_called_the_cause[part1]": "passed",
-    "attribution/test_ranking.py::test_h_previous_value_invalid_and_not_called_the_cause[corrected]": "passed"
+    "attribution/test_ranking.py::test_h_previous_value_invalid_and_not_called_the_cause[corrected]": "passed",
+    "api/test_plan_from_attribution_and_closure.py::test_h_failed_rollback_is_not_retried_and_escalates_with_the_evidence_bundle": "passed"
   },
   "observed": {
     "ranking": {
@@ -167,18 +169,19 @@
         },
         "attribution": {
           "id": "ATT-0001",
-          "decision": "NEEDS_REVIEW",
-          "support": "correlated",
+          "decision": "ATTRIBUTED",
+          "support": "supported",
           "cause_kind": "change",
           "failure_mode": "UH",
-          "object_kind": null,
-          "object_name": null,
+          "object_kind": "DestinationRule",
+          "object_name": "ledger-service",
           "change_refs": [
             "CFG-022"
           ],
-          "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause",
+          "reason": "failed remediation: the roll_back of DestinationRule/ledger-service at 2026-12-03T02:02:00+06:00 restored the prior revision of CFG-022 (maxConnections=0), below the minimum 1; LOG-H2 shows the upstream rejecting it. The prior revision is also broken, so rolling back again cannot help",
           "notes": [
             "remediation at 2026-12-03T02:02:00+06:00: roll_back on DestinationRule/ledger-service applied value '0' — invalid for trafficPolicy.connectionPool.http.http1MaxPendingRequests, trafficPolicy.connectionPool.tcp.maxConnections (minimum 1) (the prior revision is also broken)",
+            "the roll_back of DestinationRule/ledger-service at 2026-12-03T02:02:00+06:00 restored the prior revision of CFG-022 (maxConnections=0), below the minimum 1; LOG-H2 shows the upstream rejecting it. The prior revision is also broken, so rolling back again cannot help",
             "{ true }",
             "{run_id=\"RUN-0001\"}",
             "{__name__=~'.+'}{} (run RUN-0001)",
@@ -241,7 +244,7 @@
             "kind": "change",
             "ref": "CFG-022",
             "role": "supports",
-            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00 — correlated only",
+            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00",
             "query": "changes{source=\"git\",object=\"DestinationRule/ledger-service\",field=\"trafficPolicy.connectionPool.tcp.maxConnections\"}"
           }
         ],
@@ -286,7 +289,7 @@
         },
         "incident": {
           "id": "INC-0001",
-          "status": "NEEDS_REVIEW",
+          "status": "ATTRIBUTED",
           "severity": "SEV-1"
         }
       },
@@ -341,18 +344,19 @@
         },
         "attribution": {
           "id": "ATT-0001",
-          "decision": "NEEDS_REVIEW",
-          "support": "correlated",
+          "decision": "ATTRIBUTED",
+          "support": "supported",
           "cause_kind": "change",
           "failure_mode": "UH",
-          "object_kind": null,
-          "object_name": null,
+          "object_kind": "DestinationRule",
+          "object_name": "ledger-service",
           "change_refs": [
             "CFG-022"
           ],
-          "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause",
+          "reason": "failed remediation: the roll_back of DestinationRule/ledger-service at 2026-12-03T02:02:00+06:00 restored the prior revision of CFG-022 (maxConnections=0), below the minimum 1; LOG-H2 shows the upstream rejecting it. The prior revision is also broken, so rolling back again cannot help",
           "notes": [
             "remediation at 2026-12-03T02:02:00+06:00: roll_back on DestinationRule/ledger-service applied value '0' — invalid for trafficPolicy.connectionPool.http.http1MaxPendingRequests, trafficPolicy.connectionPool.tcp.maxConnections (minimum 1) (the prior revision is also broken)",
+            "the roll_back of DestinationRule/ledger-service at 2026-12-03T02:02:00+06:00 restored the prior revision of CFG-022 (maxConnections=0), below the minimum 1; LOG-H2 shows the upstream rejecting it. The prior revision is also broken, so rolling back again cannot help",
             "{ true }",
             "{run_id=\"RUN-0001\"}",
             "{__name__=~'.+'}{} (run RUN-0001)",
@@ -415,7 +419,7 @@
             "kind": "change",
             "ref": "CFG-022",
             "role": "supports",
-            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00 — correlated only",
+            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00",
             "query": "changes{source=\"git\",object=\"DestinationRule/ledger-service\",field=\"trafficPolicy.connectionPool.tcp.maxConnections\"}"
           }
         ],
@@ -460,9 +464,201 @@
         },
         "incident": {
           "id": "INC-0001",
-          "status": "NEEDS_REVIEW",
+          "status": "ATTRIBUTED",
           "severity": "SEV-1"
         }
+      }
+    },
+    "plan": {
+      "part1": {
+        "incident_id": "INC-0001",
+        "plan_request": {
+          "mechanism": "pool_limit_lowered",
+          "target": "DestinationRule/ledger-service",
+          "target_service": "ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "missing": []
+        },
+        "mechanisms": [
+          "pool_connections_lowered"
+        ],
+        "ruled_out": [
+          "pod crash",
+          "timeout",
+          "genuine upstream error"
+        ],
+        "plan": {
+          "http": 201,
+          "status": "refused",
+          "actions": [
+            {
+              "type": "set_field",
+              "params": {
+                "fields": {
+                  "trafficPolicy.connectionPool.tcp.maxConnections": "0"
+                }
+              },
+              "verdicts": [
+                {
+                  "guard": "value_sanity",
+                  "outcome": "refuse",
+                  "reason": "setting maxConnections to 0 is below the minimum 1; it would block traffic"
+                },
+                {
+                  "guard": "autonomy",
+                  "outcome": "hold",
+                  "reason": "autonomy L1: a human must approve before execution"
+                },
+                {
+                  "guard": "approval",
+                  "outcome": "hold",
+                  "reason": "needs approval by a named human for this exact action and arguments hash"
+                }
+              ]
+            },
+            {
+              "type": "escalate",
+              "params": {
+                "to": "service owner"
+              },
+              "verdicts": [
+                {
+                  "guard": "autonomy",
+                  "outcome": "hold",
+                  "reason": "autonomy L1: a human must approve before execution"
+                },
+                {
+                  "guard": "approval",
+                  "outcome": "hold",
+                  "reason": "needs approval by a named human for this exact action and arguments hash"
+                }
+              ]
+            }
+          ]
+        },
+        "incident_after": {
+          "status": "ESCALATED",
+          "escalation_reasons": [
+            "value_sanity refused set_field: setting maxConnections to 0 is below the minimum 1; it would block traffic"
+          ]
+        },
+        "plan_again": {
+          "http": 409,
+          "error": "INVALID_TRANSITION",
+          "message": "Cannot move from ESCALATED to PLANNING; the incident is ESCALATED."
+        },
+        "evidence_bundle_sections": [
+          "attribution",
+          "executions",
+          "history",
+          "impact",
+          "incident",
+          "missing",
+          "plans"
+        ],
+        "system_status_http": 200,
+        "history_http": 200
+      },
+      "corrected": {
+        "incident_id": "INC-0001",
+        "plan_request": {
+          "mechanism": "pool_limit_lowered",
+          "target": "DestinationRule/ledger-service",
+          "target_service": "ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "missing": []
+        },
+        "mechanisms": [
+          "pool_connections_lowered"
+        ],
+        "ruled_out": [
+          "pod crash",
+          "timeout",
+          "genuine upstream error"
+        ],
+        "plan": {
+          "http": 201,
+          "status": "refused",
+          "actions": [
+            {
+              "type": "set_field",
+              "params": {
+                "fields": {
+                  "trafficPolicy.connectionPool.tcp.maxConnections": "0"
+                }
+              },
+              "verdicts": [
+                {
+                  "guard": "value_sanity",
+                  "outcome": "refuse",
+                  "reason": "setting maxConnections to 0 is below the minimum 1; it would block traffic"
+                },
+                {
+                  "guard": "autonomy",
+                  "outcome": "hold",
+                  "reason": "autonomy L1: a human must approve before execution"
+                },
+                {
+                  "guard": "approval",
+                  "outcome": "hold",
+                  "reason": "needs approval by a named human for this exact action and arguments hash"
+                }
+              ]
+            },
+            {
+              "type": "escalate",
+              "params": {
+                "to": "service owner"
+              },
+              "verdicts": [
+                {
+                  "guard": "autonomy",
+                  "outcome": "hold",
+                  "reason": "autonomy L1: a human must approve before execution"
+                },
+                {
+                  "guard": "approval",
+                  "outcome": "hold",
+                  "reason": "needs approval by a named human for this exact action and arguments hash"
+                }
+              ]
+            }
+          ]
+        },
+        "incident_after": {
+          "status": "ESCALATED",
+          "escalation_reasons": [
+            "value_sanity refused set_field: setting maxConnections to 0 is below the minimum 1; it would block traffic"
+          ]
+        },
+        "plan_again": {
+          "http": 409,
+          "error": "INVALID_TRANSITION",
+          "message": "Cannot move from ESCALATED to PLANNING; the incident is ESCALATED."
+        },
+        "evidence_bundle_sections": [
+          "attribution",
+          "executions",
+          "history",
+          "impact",
+          "incident",
+          "missing",
+          "plans"
+        ],
+        "system_status_http": 200,
+        "history_http": 200
       }
     }
   }

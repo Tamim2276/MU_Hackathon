@@ -65,13 +65,40 @@ def test_e_names_the_pod_on_the_incident() -> None:  # ET-25
     assert c.get("incident_service").get(inc)["status"] == "ATTRIBUTED"
 
 
-def test_h_is_declined_to_review_with_the_invalid_rollback_noted() -> None:  # ET-26
+def test_h_attributes_the_failed_rollback_and_its_plan_is_the_refused_rollback() -> None:  # ET-26
     c = with_ragib(_container())
     _, inc, a = attribute(c, "H")
-    assert a.decision == "NEEDS_REVIEW" and a.status == "declined"
-    assert a.alternatives[0]["change_refs"] == ["CFG-022"]
+    assert a.decision == "ATTRIBUTED" and a.support == "supported"
+    assert a.target == "DestinationRule/ledger-service" and a.change_refs == ["CFG-022"]
+    assert a.reason.startswith("failed remediation") and "LOG-H2" in a.reason and "minimum 1" in a.reason
     assert any("applied value '0'" in n and "invalid" in n for n in a.notes)
-    assert c.get("incident_service").get(inc)["status"] == "NEEDS_REVIEW"
+    assert len(a.ruled_out) >= 1
+    # rolling back again would restore the invalid prior value: the value guard refuses that plan
+    assert a.plan_request["mechanism"] == "pool_limit_lowered"
+    assert a.plan_request["changes"][0]["previous"] == "0"
+    assert c.get("incident_service").get(inc)["status"] == "ATTRIBUTED"
+
+
+def test_failed_remediation_needs_every_piece_on_record() -> None:
+    from chabagan.domain.attribution.attribution import failed_remediation
+    from chabagan.domain.attribution.ranking import FieldChange
+
+    field = "trafficPolicy.connectionPool.tcp.maxConnections"
+    rules = {field: {"min": 1}}
+    attempt = {"target": "DestinationRule/x", "applied_value": "0", "action": "roll_back", "at": "t"}
+
+    class _C:  # a claim with the fields the rule reads
+        object, change_refs, mechanisms, notes = "DestinationRule/x", ["C-1"], [], []
+        changes = [FieldChange(field, "0", "20")]
+
+    class _D:
+        status, claim, alternatives, notes = "NEEDS_REVIEW", None, [_C()], []
+
+    d = _D()
+    assert failed_remediation(d, attempt, rules, []) is d  # no log confirms it
+    assert failed_remediation(d, {**attempt, "applied_value": "5"}, rules, [("L", "maxConnections=5")]) is d
+    assert failed_remediation(d, {**attempt, "target": "DestinationRule/y"}, rules, [("L", "x")]) is d
+    assert failed_remediation(d, None, rules, [("L", "maxConnections=0")]) is d
 
 
 # ---- fallback sink, intent, injections ------------------------------------------------------------------

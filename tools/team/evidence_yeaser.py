@@ -6,6 +6,7 @@ records the pytest outcome of the tests that prove the same claim, the commit, t
 Run from backend/:
     ./.venv/Scripts/python ../tools/team/evidence_yeaser.py          (Windows)
     .venv/bin/python ../tools/team/evidence_yeaser.py                (Linux / macOS)
+    add entry ids (e.g. `ET-26`) to rewrite only those files
 """
 
 # ruff: noqa: E501
@@ -56,7 +57,9 @@ TESTS = {  # ET -> pytest node-id prefixes (backend/tests/unit/...)
     "ET-25": ["attribution/test_ranking.py::test_e_no_config", "attribution/test_attribute_cause.py::test_e_",
               "impact/test_impact.py::test_e_radius", "attribution/test_evidence.py::test_e_pod"],
     "ET-26": ["attribution/test_ranking.py::test_h_previous", "attribution/test_attribute_cause.py::test_h_",
-              "attribution/test_candidates.py::test_h_previous"],
+              "attribution/test_candidates.py::test_h_previous",
+              "attribution/test_attribute_cause.py::test_failed_remediation",
+              "api/test_plan_from_attribution_and_closure.py::test_h_"],
     "ET-27": ["attribution/test_ranking.py::test_a_without_spans", "attribution/test_evidence.py::test_unattributed"],
     "ET-28": ["attribution/test_ranking.py::test_right_timing"],
     "ET-29": ["attribution/test_candidates.py::test_look_alike"],
@@ -69,12 +72,12 @@ TESTS = {  # ET -> pytest node-id prefixes (backend/tests/unit/...)
 
 
 def pytest_outcomes() -> dict[str, str]:
-    """Run the attribution and impact tests once; return {node id: passed|failed|skipped}."""
+    """Run the attribution, impact and plan-from-attribution tests once; return {node id: passed|failed|skipped}."""
     with tempfile.TemporaryDirectory() as tmp:
         xml = Path(tmp) / "junit.xml"
         subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}",
-             "tests/unit/attribution", "tests/unit/impact"],
+             "tests/unit/attribution", "tests/unit/impact", "tests/unit/api/test_plan_from_attribution_and_closure.py"],
             cwd=BACKEND, check=False, capture_output=True,
         )  # fmt: skip
         out: dict[str, str] = {}
@@ -142,6 +145,43 @@ def pipeline(scenario: str, reading: str) -> dict[str, Any]:
         "severity": imp.get("severity"),
         "incident": {"id": inc, "status": incident.get("status"), "severity": incident.get("severity")},
     }  # fmt: skip
+
+
+def plan_step(scenario: str, reading: str) -> dict[str, Any]:
+    """POST /incidents/{id}/plans with {} (plan from the attribution), then once more: what a judge sees."""
+    from fastapi.testclient import TestClient
+
+    from chabagan.entrypoints.api.app import create_app
+
+    c = _container()
+    run_id = _replay_to_end(c, scenario, reading)
+    attribute_new(c)
+    assess_new(c)
+    inc = incident_of(c, run_id)
+    client = TestClient(create_app(container=c))
+    sre = {"X-Actor": "evidence-sre", "X-Role": "sre_oncall"}
+    att = c.get("attributions").latest(inc) or {}
+    first = client.post(f"/incidents/{inc}/plans", json={}, headers=sre)
+    plan = first.json()
+    detail = client.get(f"/incidents/{inc}", headers=sre).json()
+    again = client.post(f"/incidents/{inc}/plans", json={}, headers=sre)
+    bundle = client.get(f"/incidents/{inc}/evidence-bundle").json()
+    return {
+        "incident_id": inc,
+        "plan_request": att.get("plan_request"),
+        "mechanisms": att.get("mechanisms"),
+        "ruled_out": [r.get("candidate") for r in att.get("ruled_out", [])],
+        "plan": {"http": first.status_code, "status": plan.get("status"),
+                 "actions": [{"type": a.get("type"), "params": a.get("params"),
+                              "verdicts": [v for v in a.get("verdicts", []) if v.get("outcome") != "pass"]}
+                             for a in plan.get("actions", [])]},
+        "incident_after": {"status": detail.get("status"), "escalation_reasons": detail.get("escalation_reasons")},
+        "plan_again": {"http": again.status_code, "error": again.json().get("error"),
+                       "message": again.json().get("message")},
+        "evidence_bundle_sections": sorted(bundle),
+        "system_status_http": client.get("/system/status").status_code,
+        "history_http": client.get(f"/history/{inc}").status_code,
+    }
 
 
 def et30() -> dict[str, Any]:
@@ -225,7 +265,8 @@ def main() -> None:
         "ET-25": ("e-pod-radius", {"ranking": both("E"), "pipeline": {r: pipes[("E", r)]
                                                                       for r in ("part1", "corrected")}}),
         "ET-26": ("h-invalid-previous", {"ranking": both("H"), "pipeline": {r: pipes[("H", r)]
-                                                                            for r in ("part1", "corrected")}}),
+                                                                            for r in ("part1", "corrected")},
+                                         "plan": {r: plan_step("H", r) for r in ("part1", "corrected")}}),
         "ET-27": ("a-missing-sources", {"workload": "A corrected with spans, logs and change events removed",
                                         "ranking": decision(run("A", "corrected", drop=("span", "log", "change")))}),
         "ET-28": ("a-signal-absent", {"workload": "A corrected with every metric value set to 0",
@@ -241,7 +282,10 @@ def main() -> None:
                                       for s in "ABDEH" for r in ("part1", "corrected")}),
     }  # fmt: skip
     stamp = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    only = set(sys.argv[1:])  # e.g. ET-26: rewrite only these entries
     for et, (name, observed) in files.items():
+        if only and et not in only:
+            continue
         tests = {k: v for k, v in outcomes.items() if any(k.startswith(p) for p in TESTS[et])}
         body = {"id": et, "generated_at": stamp, "commit": commit.stdout.strip(), "seed": seed,
                 "tests": tests, "observed": observed}  # fmt: skip
