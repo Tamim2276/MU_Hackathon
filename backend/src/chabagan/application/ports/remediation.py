@@ -27,6 +27,7 @@ class RemediationResult:
     handle: str | None = None  # PR id, sync id, ...
     error: str | None = None
     replayed: bool = False  # True: this key was applied before; nothing changed now
+    pending: str | None = None  # Git PR path: merged, waiting for the controller to sync (why / until when)
 
 
 class Remediation(Protocol):
