@@ -313,6 +313,12 @@ class Incident:
             payload={"reason": reason, "impact": dict(impact)},
         )
 
+    def record_action_event(self, *, event_type: EventType, action_id: str, note: str, by: Stamp) -> None:
+        """action_failed / action_compensated: what happened to one action, without a status change."""
+        if event_type not in (E.ACTION_FAILED, E.ACTION_COMPENSATED):
+            raise ValueError(f"{event_type} is not an action outcome event")
+        self._record(event_type, by, note=note, payload={"action_id": action_id})
+
     def record_replay(self, *, action_id: str, idempotency_key: str, by: Stamp) -> None:
         """A repeated request with the same key: no new effect, but the history shows it (ET-51)."""
         self._record(

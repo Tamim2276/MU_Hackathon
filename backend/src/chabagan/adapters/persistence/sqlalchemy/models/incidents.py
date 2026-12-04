@@ -12,6 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from chabagan.adapters.persistence.sqlalchemy.base import Base
 
 TZ = DateTime(timezone=True)
+BIGID = BigInteger().with_variant(Integer, "sqlite")  # SQLite only auto-numbers INTEGER primary keys
 
 
 class IncidentRow(Base):
@@ -56,7 +57,7 @@ class HistoryEventRow(Base):
         Index("ix_history_at", "at"),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BIGID, primary_key=True, autoincrement=True)
     stream_id: Mapped[str] = mapped_column(String(64))
     stream_type: Mapped[str] = mapped_column(String(32))
     seq: Mapped[int] = mapped_column(Integer)
@@ -76,7 +77,7 @@ class OutboxRow(Base):
     __tablename__ = "outbox"
     __table_args__ = (Index("ix_outbox_ready", "available_at", postgresql_where=text("done_at IS NULL")),)
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BIGID, primary_key=True, autoincrement=True)
     topic: Mapped[str] = mapped_column(String(64))
     key: Mapped[str] = mapped_column(String(128))
     payload: Mapped[dict] = mapped_column(JSONB, default=dict)

@@ -7,10 +7,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
+from chabagan.adapters.persistence.memory.world import InMemoryWorldState
 from chabagan.adapters.reasoning.rules import RulesReasoning
+from chabagan.adapters.remediation.simulated_cluster import SimulatedCluster
 from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.actions import ActionExecutor
+from chabagan.application.usecases.decision.dispatch import Dispatcher
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
 from chabagan.domain.safety import SafetyConfig
@@ -54,6 +57,17 @@ def _clock(c: Any) -> Any:
         return WallClock()
 
 
+def _world(settings: Any) -> Any:
+    if settings.database_url.startswith(MEMORY_URL_PREFIX):
+        return InMemoryWorldState()
+    from chabagan.adapters.persistence.sqlalchemy.base import create_all, make_engine, make_session_factory
+    from chabagan.adapters.persistence.sqlalchemy.repo_world import SqlWorldState
+
+    engine = make_engine(settings.database_url)
+    create_all(engine)
+    return SqlWorldState(make_session_factory(engine))
+
+
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", _clock)
     container.provide("uow_factory", lambda c: _uow_factory(settings))
@@ -80,4 +94,12 @@ def register(container: Any, settings: Any) -> None:
     )
     container.provide(
         "action_executor", lambda c: ActionExecutor(c.get("uow_factory"), c.get("decision_clock"))
+    )
+    # names Yeaser's wiring reads when present (his replay seeds the world; his detector opens incidents)
+    container.provide("world_state", lambda c: _world(settings))
+    # "incident_command": registered once Yeaser's detector test reads incidents from it, not his stand-in
+    container.provide("remediation", lambda c: SimulatedCluster(c.get("world_state")))
+    container.provide(
+        "dispatcher",
+        lambda c: Dispatcher(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),
     )
