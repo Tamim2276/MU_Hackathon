@@ -10,8 +10,10 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 from chabagan.adapters.persistence.sqlalchemy.models.analysis import (
+    AttributionRow,
     ConfigVersionRow,
     DetectionRow,
+    ImpactRow,
     IndicatorSnapshotRow,
 )
 from chabagan.application.ports.analysis import ConfigVersion, DetectionRecord
@@ -175,3 +177,76 @@ class SqlDetections(_Base):
             q = q.where(DetectionRow.run_id == run_id)
         with self._session() as s:
             return [self._rec(r) for r in s.execute(q).scalars()]
+
+
+class SqlAttributions(_Base):
+    @staticmethod
+    def _body(r: AttributionRow) -> dict[str, Any]:
+        return {**r.body, "id": f"ATT-{r.id:04d}"}
+
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str:
+        with self._session() as s:
+            row = AttributionRow(
+                incident_id=incident_id, run_id=run_id, created_at=datetime.now(UTC), body=body
+            )
+            s.add(row)
+            s.commit()
+            return f"ATT-{row.id:04d}"
+
+    def get(self, attribution_id: str) -> dict[str, Any] | None:
+        try:
+            num = int(attribution_id.removeprefix("ATT-"))
+        except ValueError:
+            return None
+        with self._session() as s:
+            row = s.get(AttributionRow, num)
+            return self._body(row) if row else None
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        with self._session() as s:
+            row = (
+                s.execute(
+                    select(AttributionRow)
+                    .where(AttributionRow.incident_id == incident_id)
+                    .order_by(AttributionRow.id.desc())
+                )
+                .scalars()
+                .first()
+            )
+            return self._body(row) if row else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        with self._session() as s:
+            q = select(AttributionRow).order_by(AttributionRow.id)
+            if run_id:
+                q = q.where(AttributionRow.run_id == run_id)
+            return [self._body(r) for r in s.execute(q).scalars()]
+
+
+class SqlImpacts(_Base):
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> int:
+        with self._session() as s:
+            row = ImpactRow(incident_id=incident_id, run_id=run_id, created_at=datetime.now(UTC), body=body)
+            s.add(row)
+            s.commit()
+            return int(row.id)
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        with self._session() as s:
+            row = (
+                s.execute(
+                    select(ImpactRow)
+                    .where(ImpactRow.incident_id == incident_id)
+                    .order_by(ImpactRow.id.desc())
+                )
+                .scalars()
+                .first()
+            )
+            return {**row.body, "id": row.id} if row else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        with self._session() as s:
+            q = select(ImpactRow).order_by(ImpactRow.id)
+            if run_id:
+                q = q.where(ImpactRow.run_id == run_id)
+            return [{**row.body, "id": row.id} for row in s.execute(q).scalars()]

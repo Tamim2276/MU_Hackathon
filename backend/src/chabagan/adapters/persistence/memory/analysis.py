@@ -105,6 +105,9 @@ class LocalIncidentSink:
         self._lock = threading.RLock()
         self.opened: dict[str, str] = {}
         self.reports: list[Detection] = []
+        self.attributions: list[tuple[str, Any, str]] = []
+        self.declined: list[tuple[str, str, list[str], str]] = []
+        self.impacts: list[tuple[str, Any, Any, str]] = []
 
     def report_detection(self, d: Detection) -> str:
         with self._lock:
@@ -112,6 +115,19 @@ class LocalIncidentSink:
             if d.group_key not in self.opened:
                 self.opened[d.group_key] = prefixed_id("INC", len(self.opened) + 1)
             return self.opened[d.group_key]
+
+    def propose_attribution(self, incident_id: str, a: Any, actor: str) -> str:
+        with self._lock:
+            self.attributions.append((incident_id, a, actor))
+            return str(getattr(a, "id", None) or incident_id)
+
+    def decline_attribution(self, incident_id: str, reason: str, missing: list[str], actor: str) -> None:
+        with self._lock:
+            self.declined.append((incident_id, reason, list(missing), actor))
+
+    def record_impact(self, incident_id: str, impact: Any, severity: Any, actor: str) -> None:
+        with self._lock:
+            self.impacts.append((incident_id, impact, severity, actor))
 
 
 class RecordingPublisher:
@@ -122,3 +138,44 @@ class RecordingPublisher:
 
     def publish(self, event: Any) -> None:
         self.events.append(event)
+
+
+class InMemoryAttributions:
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._rows: list[tuple[str, str, str, dict[str, Any]]] = []  # (id, incident, run, body)
+
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str:
+        with self._lock:
+            aid = f"ATT-{len(self._rows) + 1:04d}"
+            self._rows.append((aid, incident_id, run_id, {**body, "id": aid}))
+            return aid
+
+    def get(self, attribution_id: str) -> dict[str, Any] | None:
+        return next((b for a, _, _, b in self._rows if a == attribution_id), None)
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        rows = [b for _, i, _, b in self._rows if i == incident_id]
+        return rows[-1] if rows else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        return [b for _, _, r, b in self._rows if run_id is None or r == run_id]
+
+
+class InMemoryImpacts:
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._rows: list[tuple[str, str, dict[str, Any]]] = []  # (incident, run, body)
+
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> int:
+        with self._lock:
+            iid = len(self._rows) + 1
+            self._rows.append((incident_id, run_id, {**body, "id": iid}))
+            return iid
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        rows = [b for i, _, b in self._rows if i == incident_id]
+        return rows[-1] if rows else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        return [b for _, r, b in self._rows if run_id is None or r == run_id]

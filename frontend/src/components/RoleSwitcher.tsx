@@ -10,7 +10,7 @@ export function RoleSwitcher() {
       <span className="text-slate-200">Acting as</span>
       <select
         aria-label="Role"
-        className="border-slate-300 bg-white font-medium text-slate-900"
+        className="cursor-pointer border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-900 transition-colors hover:bg-emerald-50"
         value={role}
         onChange={(e) => {
           if (isRoleId(e.target.value)) setRole(e.target.value);

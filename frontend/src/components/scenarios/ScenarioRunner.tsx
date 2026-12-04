@@ -108,7 +108,7 @@ export function ScenarioRunner() {
                 {items.map((s) => (
                   <li
                     key={s.id}
-                    className="card flex items-center justify-between px-3 py-2"
+                    className="card card-hover flex items-center justify-between px-4 py-3"
                   >
                     <span>
                       <span className="font-mono font-semibold">{s.id}</span>{" "}
