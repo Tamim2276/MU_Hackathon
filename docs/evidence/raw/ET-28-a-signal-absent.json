@@ -1,0 +1,74 @@
+{
+  "id": "ET-28",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "attribution/test_ranking.py::test_right_timing_but_signal_absent_is_only_correlated": "passed"
+  },
+  "observed": {
+    "workload": "A corrected with every metric value set to 0",
+    "ranking": {
+      "status": "NEEDS_REVIEW",
+      "support": "correlated",
+      "cause_kind": "change",
+      "failure_mode": "UO",
+      "subject": null,
+      "claim": null,
+      "alternatives": [
+        {
+          "object": "DestinationRule/ledger-service",
+          "change_refs": [
+            "CFG-014",
+            "CFG-014b"
+          ],
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "invalid_values": []
+        }
+      ],
+      "ruled_out": [
+        {
+          "candidate": "DestinationRule/ledger-service",
+          "reason": "trafficPolicy.connectionPool.tcp.maxConnections 100->200: pool_connections_lowered does not explain UO in this direction",
+          "evidence_refs": [
+            "CFG-009"
+          ]
+        },
+        {
+          "candidate": "pod crash",
+          "reason": "no single pod is named in the failing calls",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "timeout",
+          "reason": "no deadline breach (no 504 UT in the failing calls)",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "genuine upstream error",
+          "reason": "the upstream's own server side did not report the failure",
+          "evidence_refs": []
+        }
+      ],
+      "missing": [],
+      "sources_searched": [
+        "git: 3",
+        "gitops: 0",
+        "k8s_audit: 0",
+        "feature_flag: 0"
+      ],
+      "reason": "correlated with DestinationRule/ledger-service (CFG-014/CFG-014b), but the expected signal is absent (envoy_cluster_upstream_cx_overflow, envoy_cluster_upstream_rq_pending_overflow = 0): not called the cause"
+    }
+  }
+}

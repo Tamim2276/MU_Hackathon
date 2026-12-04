@@ -1,0 +1,72 @@
+{
+  "id": "ET-34",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "impact/test_impact.py::test_a_is_sev1_and_the_reason_names_tier_windows_and_factor": "passed",
+    "impact/test_impact.py::test_et34_tier_text_from_policy": "passed"
+  },
+  "observed": {
+    "A-part1": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 137x and 5m 137x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "A-corrected": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 137x and 5m 137x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "B-part1": {
+      "level": "SEV-1",
+      "reason": "tier 2 fired: 6h 10.7x and 30m 10.7x >= 6x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "B-corrected": {
+      "level": "SEV-2",
+      "reason": "degradation confined to canary canary-route (15/15 failing); edge SLI not paging",
+      "impact_severity": "SEV-2",
+      "rule": 3
+    },
+    "D-part1": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "D-corrected": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "E-part1": {
+      "level": "SEV-2",
+      "reason": "degradation confined to pod payments-api-7d9f8c6b5-x4k2p (one replica); edge SLI not paging",
+      "impact_severity": "SEV-2",
+      "rule": 3
+    },
+    "E-corrected": {
+      "level": "SEV-2",
+      "reason": "degradation confined to pod payments-api-7d9f8c6b5-x4k2p (one replica); edge SLI not paging",
+      "impact_severity": "SEV-2",
+      "rule": 3
+    },
+    "H-part1": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    },
+    "H-corrected": {
+      "level": "SEV-1",
+      "reason": "tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)",
+      "impact_severity": "SEV-1",
+      "rule": 1
+    }
+  }
+}

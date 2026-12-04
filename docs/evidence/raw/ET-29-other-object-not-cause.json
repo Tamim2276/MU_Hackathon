@@ -1,0 +1,70 @@
+{
+  "id": "ET-29",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "attribution/test_candidates.py::test_look_alike_name_is_never_a_candidate": "passed"
+  },
+  "observed": {
+    "workload": "synthetic: calls to fx-rates-service failing; one change on DestinationRule/fx-rates-cache",
+    "candidates": [],
+    "excluded": [
+      {
+        "change_ref": "EVT-1",
+        "object": "DestinationRule/fx-rates-cache",
+        "reason": "DestinationRule/fx-rates-cache is not an exact match for the affected service(s): fx-rates-service"
+      }
+    ],
+    "fixture_check": {
+      "A": [
+        {
+          "candidate": "DestinationRule/ledger-service",
+          "reason": "trafficPolicy.connectionPool.tcp.maxConnections 100->200: pool_connections_lowered does not explain UO in this direction",
+          "evidence_refs": [
+            "CFG-009"
+          ]
+        },
+        {
+          "candidate": "pod crash",
+          "reason": "no single pod is named in the failing calls",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "timeout",
+          "reason": "no deadline breach (no 504 UT in the failing calls)",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "genuine upstream error",
+          "reason": "the upstream's own server side did not report the failure",
+          "evidence_refs": []
+        }
+      ],
+      "F": [
+        {
+          "candidate": "DestinationRule/ledger-service",
+          "reason": "trafficPolicy.connectionPool.tcp.maxConnections 100->200: pool_connections_lowered does not explain UO in this direction",
+          "evidence_refs": [
+            "CFG-020"
+          ]
+        },
+        {
+          "candidate": "pod crash",
+          "reason": "no single pod is named in the failing calls",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "timeout",
+          "reason": "no deadline breach (no 504 UT in the failing calls)",
+          "evidence_refs": []
+        },
+        {
+          "candidate": "genuine upstream error",
+          "reason": "the upstream's own server side did not report the failure",
+          "evidence_refs": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "ET-30",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "attribution/test_attribute_cause.py::test_rephrased_logs_lower_support_on_the_rules_path_but_not_on_the_model_path": "passed"
+  },
+  "observed": {
+    "workload": "A, Part I reading; log text reworded in memory (fixtures untouched)",
+    "original_logs_rules_path": {
+      "decision": "ATTRIBUTED",
+      "support": "supported",
+      "failure_mode": "UO",
+      "target": "DestinationRule/ledger-service",
+      "produced_by": "rules",
+      "reason": "DestinationRule/ledger-service: trafficPolicy.connectionPool.tcp.maxConnections 200->20 (pool_connections_lowered; signal seen; after onset unsynced)"
+    },
+    "reworded_logs_rules_path": {
+      "decision": "NEEDS_REVIEW",
+      "support": "correlated",
+      "failure_mode": "UO",
+      "target": null,
+      "produced_by": "rules",
+      "reason": "correlated with DestinationRule/ledger-service, but the log text of LOG-A1, LOG-A2 does not confirm UO: not called the cause"
+    },
+    "reworded_logs_model_path": {
+      "decision": "ATTRIBUTED",
+      "support": "supported",
+      "failure_mode": "UO",
+      "target": "DestinationRule/ledger-service",
+      "produced_by": "fake-llm+rules",
+      "reason": "DestinationRule/ledger-service: trafficPolicy.connectionPool.tcp.maxConnections 200->20 (pool_connections_lowered; signal seen; after onset unsynced)"
+    },
+    "model_note": "model path uses a test double (fake-llm) for the LLM adapter, not Gemini or Qwen"
+  }
+}

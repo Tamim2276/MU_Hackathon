@@ -1,0 +1,469 @@
+{
+  "id": "ET-26",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "attribution/test_attribute_cause.py::test_h_is_declined_to_review_with_the_invalid_rollback_noted": "passed",
+    "attribution/test_candidates.py::test_h_previous_value_is_flagged_invalid[part1]": "passed",
+    "attribution/test_candidates.py::test_h_previous_value_is_flagged_invalid[corrected]": "passed",
+    "attribution/test_ranking.py::test_h_previous_value_invalid_and_not_called_the_cause[part1]": "passed",
+    "attribution/test_ranking.py::test_h_previous_value_invalid_and_not_called_the_cause[corrected]": "passed"
+  },
+  "observed": {
+    "ranking": {
+      "part1": {
+        "status": "NEEDS_REVIEW",
+        "support": "correlated",
+        "cause_kind": "change",
+        "failure_mode": "UH",
+        "subject": null,
+        "claim": null,
+        "alternatives": [
+          {
+            "object": "DestinationRule/ledger-service",
+            "change_refs": [
+              "CFG-022"
+            ],
+            "changes": [
+              {
+                "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+                "previous": "0",
+                "current": "20"
+              }
+            ],
+            "invalid_values": [
+              "previous value maxConnections=0 is below the minimum 1"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "candidate": "pod crash",
+            "reason": "no single pod is named in the failing calls",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "timeout",
+            "reason": "no deadline breach (no 504 UT in the failing calls)",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "genuine upstream error",
+            "reason": "the upstream's own server side did not report the failure",
+            "evidence_refs": []
+          }
+        ],
+        "missing": [],
+        "sources_searched": [
+          "git: 1",
+          "gitops: 0",
+          "k8s_audit: 0",
+          "feature_flag: 0"
+        ],
+        "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause"
+      },
+      "corrected": {
+        "status": "NEEDS_REVIEW",
+        "support": "correlated",
+        "cause_kind": "change",
+        "failure_mode": "UH",
+        "subject": null,
+        "claim": null,
+        "alternatives": [
+          {
+            "object": "DestinationRule/ledger-service",
+            "change_refs": [
+              "CFG-022"
+            ],
+            "changes": [
+              {
+                "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+                "previous": "0",
+                "current": "20"
+              }
+            ],
+            "invalid_values": [
+              "previous value maxConnections=0 is below the minimum 1"
+            ]
+          }
+        ],
+        "ruled_out": [
+          {
+            "candidate": "pod crash",
+            "reason": "no single pod is named in the failing calls",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "timeout",
+            "reason": "no deadline breach (no 504 UT in the failing calls)",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "genuine upstream error",
+            "reason": "the upstream's own server side did not report the failure",
+            "evidence_refs": []
+          }
+        ],
+        "missing": [],
+        "sources_searched": [
+          "git: 1",
+          "gitops: 0",
+          "k8s_audit: 0",
+          "feature_flag: 0"
+        ],
+        "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause"
+      }
+    },
+    "pipeline": {
+      "part1": {
+        "scenario": "H",
+        "reading": "part1",
+        "run_id": "RUN-0001",
+        "detections": [
+          {
+            "kind": "burn",
+            "service": "payments-api",
+            "subject": null,
+            "severity_hint": "SEV-1",
+            "summary": "payments-api user-visible errors 14.1% (burn 141x); tier 1 fired: 1h 141x and 5m 141x >= 14.4x (assumption: sustained)",
+            "incident_id": "INC-0001"
+          }
+        ],
+        "snapshot": {
+          "service": "payments-api",
+          "as_of": "2026-12-02T20:05:00Z",
+          "sli": 0.3432,
+          "error_rate": 0.6568,
+          "totals": {
+            "seen": 30000,
+            "raw_errors": 19704,
+            "user_visible": 30000,
+            "user_visible_errors": 19704,
+            "removed": 0
+          },
+          "exclusions": [
+            {
+              "rule_id": "canary-route",
+              "removed": 0
+            },
+            {
+              "rule_id": "mesh-local-rate-limit",
+              "removed": 0
+            },
+            {
+              "rule_id": "retried-attempt",
+              "removed": 0
+            }
+          ],
+          "budget": {
+            "allowed_failures": 259200.0,
+            "consumed": 19704,
+            "consumed_pct": 7.6019,
+            "remaining_pct": 92.3981
+          },
+          "page": true,
+          "decision_reason": "tier 1 fired: 1h 657x and 5m 657x >= 14.4x (assumption: sustained)"
+        },
+        "attribution": {
+          "id": "ATT-0001",
+          "decision": "NEEDS_REVIEW",
+          "support": "correlated",
+          "cause_kind": "change",
+          "failure_mode": "UH",
+          "object_kind": null,
+          "object_name": null,
+          "change_refs": [
+            "CFG-022"
+          ],
+          "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause",
+          "notes": [
+            "remediation at 2026-12-03T02:02:00+06:00: roll_back on DestinationRule/ledger-service applied value '0' — invalid for trafficPolicy.connectionPool.http.http1MaxPendingRequests, trafficPolicy.connectionPool.tcp.maxConnections (minimum 1) (the prior revision is also broken)",
+            "{ true }",
+            "{run_id=\"RUN-0001\"}",
+            "{__name__=~'.+'}{} (run RUN-0001)",
+            "SELECT * FROM request_observations WHERE run_id='RUN-0001' AND ts BETWEEN '2026-12-02T20:00:00+00:00' AND '2026-12-02T20:05:00+00:00' ORDER BY ts, seq",
+            "changes(run=RUN-0001, sources=all, from=1970-01-01T00:00:00+00:00, to=2026-12-02T20:05:00+00:00)"
+          ],
+          "produced_by": "rules"
+        },
+        "evidence": [
+          {
+            "kind": "metric",
+            "ref": "MET-H2",
+            "role": "supports",
+            "label": "http_requests_errors_total = 19704: user-visible errors at the edge",
+            "query": "sum(increase(http_requests_errors_total{service=\"payments-api\",source=\"gateway-edge\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": null,
+            "role": "gap",
+            "label": "envoy_cluster_upstream_cx_overflow: no samples in the telemetry (connection limit reached: requests queue (the early signal))",
+            "query": "envoy_cluster_upstream_cx_overflow{}"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-H3",
+            "role": "supports",
+            "label": "related: envoy_cluster_outlier_detection_ejections_active = 8: upstream hosts ejected",
+            "query": "sum(increase(envoy_cluster_outlier_detection_ejections_active{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-H4",
+            "role": "supports",
+            "label": "kube_deployment_status_replicas_ready{deployment=ledger-service} = 0: no ready replica",
+            "query": "sum(increase(kube_deployment_status_replicas_ready{deployment=\"ledger-service\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "span",
+            "ref": "SPN-H1",
+            "role": "supports",
+            "label": "payments-api -> ledger-service: 503 UH (CLIENT)",
+            "query": "spans{trace_id=\"tr-h01\",span_id=\"spn-h1\"}"
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-H1",
+            "role": "supports",
+            "label": "payments-api: no healthy upstream",
+            "query": "logs{service=\"payments-api\"} | trace_id=\"tr-h01\""
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-H2",
+            "role": "supports",
+            "label": "ledger-service: panic: invalid pool configuration: maxConnections=0",
+            "query": "logs{service=\"ledger-service\"} | ref=\"LOG-H2\""
+          },
+          {
+            "kind": "change",
+            "ref": "CFG-022",
+            "role": "supports",
+            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00 — correlated only",
+            "query": "changes{source=\"git\",object=\"DestinationRule/ledger-service\",field=\"trafficPolicy.connectionPool.tcp.maxConnections\"}"
+          }
+        ],
+        "impact": {
+          "user_visible_requests": 30000,
+          "user_visible_errors": 19704,
+          "user_visible_rate": 0.6568,
+          "internal_rate": 0.6568,
+          "attempts": 30000,
+          "failed_attempts": 19704,
+          "amplification": {
+            "rq_total": 30000.0,
+            "rq_retry": 0.0,
+            "part1_factor": 1.0,
+            "failed_attempt_rate": 0.6568,
+            "attempts_per_failed_request": 1.0,
+            "load_amplification": 1.0,
+            "method": "no retries configured"
+          },
+          "radius": {
+            "services": [
+              "payments-api"
+            ],
+            "routes": [
+              "/v1/payments/charge",
+              "/v1/payments/status",
+              "/v1/payments/refund"
+            ],
+            "pods": [],
+            "merchants": [],
+            "callers": [],
+            "off_edge": []
+          },
+          "counters": [],
+          "excluded": {}
+        },
+        "severity": {
+          "level": "SEV-1",
+          "reason": "tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)",
+          "impact_severity": "SEV-1",
+          "rule": 1
+        },
+        "incident": {
+          "id": "INC-0001",
+          "status": "NEEDS_REVIEW",
+          "severity": "SEV-1"
+        }
+      },
+      "corrected": {
+        "scenario": "H",
+        "reading": "corrected",
+        "run_id": "RUN-0001",
+        "detections": [
+          {
+            "kind": "burn",
+            "service": "payments-api",
+            "subject": null,
+            "severity_hint": "SEV-1",
+            "summary": "payments-api user-visible errors 14.1% (burn 141x); tier 1 fired: 1h 141x and 5m 141x >= 14.4x (assumption: sustained)",
+            "incident_id": "INC-0001"
+          }
+        ],
+        "snapshot": {
+          "service": "payments-api",
+          "as_of": "2026-12-02T20:05:00Z",
+          "sli": 0.3432,
+          "error_rate": 0.6568,
+          "totals": {
+            "seen": 30000,
+            "raw_errors": 19704,
+            "user_visible": 30000,
+            "user_visible_errors": 19704,
+            "removed": 0
+          },
+          "exclusions": [
+            {
+              "rule_id": "canary-route",
+              "removed": 0
+            },
+            {
+              "rule_id": "mesh-local-rate-limit",
+              "removed": 0
+            },
+            {
+              "rule_id": "retried-attempt",
+              "removed": 0
+            }
+          ],
+          "budget": {
+            "allowed_failures": 259200.0,
+            "consumed": 19704,
+            "consumed_pct": 7.6019,
+            "remaining_pct": 92.3981
+          },
+          "page": true,
+          "decision_reason": "tier 1 fired: 1h 657x and 5m 657x >= 14.4x (assumption: sustained)"
+        },
+        "attribution": {
+          "id": "ATT-0001",
+          "decision": "NEEDS_REVIEW",
+          "support": "correlated",
+          "cause_kind": "change",
+          "failure_mode": "UH",
+          "object_kind": null,
+          "object_name": null,
+          "change_refs": [
+            "CFG-022"
+          ],
+          "reason": "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause",
+          "notes": [
+            "remediation at 2026-12-03T02:02:00+06:00: roll_back on DestinationRule/ledger-service applied value '0' — invalid for trafficPolicy.connectionPool.http.http1MaxPendingRequests, trafficPolicy.connectionPool.tcp.maxConnections (minimum 1) (the prior revision is also broken)",
+            "{ true }",
+            "{run_id=\"RUN-0001\"}",
+            "{__name__=~'.+'}{} (run RUN-0001)",
+            "SELECT * FROM request_observations WHERE run_id='RUN-0001' AND ts BETWEEN '2026-12-02T20:00:00+00:00' AND '2026-12-02T20:05:00+00:00' ORDER BY ts, seq",
+            "changes(run=RUN-0001, sources=all, from=1970-01-01T00:00:00+00:00, to=2026-12-02T20:05:00+00:00)"
+          ],
+          "produced_by": "rules"
+        },
+        "evidence": [
+          {
+            "kind": "metric",
+            "ref": "MET-H2",
+            "role": "supports",
+            "label": "http_requests_errors_total = 19704: user-visible errors at the edge",
+            "query": "sum(increase(http_requests_errors_total{service=\"payments-api\",source=\"gateway-edge\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": null,
+            "role": "gap",
+            "label": "envoy_cluster_upstream_cx_overflow: no samples in the telemetry (connection limit reached: requests queue (the early signal))",
+            "query": "envoy_cluster_upstream_cx_overflow{}"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-H3",
+            "role": "supports",
+            "label": "related: envoy_cluster_outlier_detection_ejections_active = 8: upstream hosts ejected",
+            "query": "sum(increase(envoy_cluster_outlier_detection_ejections_active{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-H4",
+            "role": "supports",
+            "label": "kube_deployment_status_replicas_ready{deployment=ledger-service} = 0: no ready replica",
+            "query": "sum(increase(kube_deployment_status_replicas_ready{deployment=\"ledger-service\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "span",
+            "ref": "SPN-H1",
+            "role": "supports",
+            "label": "payments-api -> ledger-service: 503 UH (CLIENT)",
+            "query": "spans{trace_id=\"tr-h01\",span_id=\"spn-h1\"}"
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-H1",
+            "role": "supports",
+            "label": "payments-api [UH]: no healthy upstream",
+            "query": "logs{service=\"payments-api\"} | trace_id=\"tr-h01\""
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-H2",
+            "role": "supports",
+            "label": "ledger-service: panic: invalid pool configuration: maxConnections=0",
+            "query": "logs{service=\"ledger-service\"} | request_id=\"h-0002-7f3c\""
+          },
+          {
+            "kind": "change",
+            "ref": "CFG-022",
+            "role": "supports",
+            "label": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections: 0 -> 20, commit b7a6c90, by farhana.akter@kolapata.example (human), effective 2026-12-02T19:20:00+00:00 — correlated only",
+            "query": "changes{source=\"git\",object=\"DestinationRule/ledger-service\",field=\"trafficPolicy.connectionPool.tcp.maxConnections\"}"
+          }
+        ],
+        "impact": {
+          "user_visible_requests": 30000,
+          "user_visible_errors": 19704,
+          "user_visible_rate": 0.6568,
+          "internal_rate": 0.6568,
+          "attempts": 30000,
+          "failed_attempts": 19704,
+          "amplification": {
+            "rq_total": 30000.0,
+            "rq_retry": 0.0,
+            "part1_factor": 1.0,
+            "failed_attempt_rate": 0.6568,
+            "attempts_per_failed_request": 1.0,
+            "load_amplification": 1.0,
+            "method": "no retries configured"
+          },
+          "radius": {
+            "services": [
+              "payments-api"
+            ],
+            "routes": [
+              "/v1/payments/charge",
+              "/v1/payments/status",
+              "/v1/payments/refund"
+            ],
+            "pods": [],
+            "merchants": [],
+            "callers": [],
+            "off_edge": []
+          },
+          "counters": [],
+          "excluded": {}
+        },
+        "severity": {
+          "level": "SEV-1",
+          "reason": "tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)",
+          "impact_severity": "SEV-1",
+          "rule": 1
+        },
+        "incident": {
+          "id": "INC-0001",
+          "status": "NEEDS_REVIEW",
+          "severity": "SEV-1"
+        }
+      }
+    }
+  }
+}

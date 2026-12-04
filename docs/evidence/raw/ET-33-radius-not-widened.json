@@ -1,0 +1,25 @@
+{
+  "id": "ET-33",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "impact/test_impact.py::test_et33_radius_only_lists_what_failed": "passed"
+  },
+  "observed": {
+    "workload": "synthetic: payments-api failing; ledger-service in the same namespace and team, healthy",
+    "radius": {
+      "services": [
+        "payments-api"
+      ],
+      "routes": [
+        "/v1/payments/charge",
+        "/v1/payments/status"
+      ],
+      "pods": [],
+      "merchants": [],
+      "callers": [],
+      "off_edge": []
+    }
+  }
+}

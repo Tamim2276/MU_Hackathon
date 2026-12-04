@@ -1,0 +1,448 @@
+{
+  "id": "ET-24",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "attribution/test_ranking.py::test_d_retries[part1]": "passed",
+    "attribution/test_ranking.py::test_d_retries[corrected]": "passed",
+    "impact/test_impact.py::test_d_amplification_both_readings[part1]": "passed",
+    "impact/test_impact.py::test_d_amplification_both_readings[corrected]": "passed"
+  },
+  "observed": {
+    "ranking": {
+      "part1": {
+        "status": "ATTRIBUTED",
+        "support": "supported",
+        "cause_kind": "change",
+        "failure_mode": "URX",
+        "subject": null,
+        "claim": {
+          "object": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "change_refs": [
+            "CFG-019"
+          ],
+          "mechanisms": [
+            "retries_raised"
+          ],
+          "signals": {
+            "envoy_cluster_upstream_rq_retry": "seen"
+          },
+          "timing": "before_onset",
+          "times": {
+            "committed_at": "2026-12-02T12:20:00Z",
+            "merged_at": null,
+            "synced_at": null
+          },
+          "notes": [],
+          "is_emergency": false
+        },
+        "alternatives": [],
+        "ruled_out": [
+          {
+            "candidate": "pod crash",
+            "reason": "no single pod is named in the failing calls",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "timeout",
+            "reason": "no deadline breach (no 504 UT in the failing calls)",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "genuine upstream error",
+            "reason": "the upstream's own server side did not report the failure",
+            "evidence_refs": []
+          }
+        ],
+        "missing": [],
+        "sources_searched": [
+          "git: 1",
+          "gitops: 0",
+          "k8s_audit: 0",
+          "feature_flag: 0"
+        ],
+        "reason": "VirtualService/payments-to-ledger: http[].retries.attempts 0->2 (retries_raised; signal seen; before onset)"
+      },
+      "corrected": {
+        "status": "ATTRIBUTED",
+        "support": "supported",
+        "cause_kind": "change",
+        "failure_mode": "URX",
+        "subject": null,
+        "claim": {
+          "object": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "change_refs": [
+            "CFG-019"
+          ],
+          "mechanisms": [
+            "retries_raised"
+          ],
+          "signals": {
+            "envoy_cluster_upstream_rq_retry": "seen"
+          },
+          "timing": "before_onset",
+          "times": {
+            "committed_at": "2026-12-02T12:20:00Z",
+            "merged_at": null,
+            "synced_at": null
+          },
+          "notes": [],
+          "is_emergency": false
+        },
+        "alternatives": [],
+        "ruled_out": [
+          {
+            "candidate": "pod crash",
+            "reason": "no single pod is named in the failing calls",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "timeout",
+            "reason": "no deadline breach (no 504 UT in the failing calls)",
+            "evidence_refs": []
+          },
+          {
+            "candidate": "genuine upstream error",
+            "reason": "the upstream's own server side did not report the failure",
+            "evidence_refs": []
+          }
+        ],
+        "missing": [],
+        "sources_searched": [
+          "git: 1",
+          "gitops: 0",
+          "k8s_audit: 0",
+          "feature_flag: 0"
+        ],
+        "reason": "VirtualService/payments-to-ledger: http[].retries.attempts 0->2 (retries_raised; signal seen; before onset)"
+      }
+    },
+    "pipeline": {
+      "part1": {
+        "scenario": "D",
+        "reading": "part1",
+        "run_id": "RUN-0001",
+        "detections": [
+          {
+            "kind": "burn",
+            "service": "payments-api",
+            "subject": null,
+            "severity_hint": "SEV-1",
+            "summary": "payments-api user-visible errors 4.5% (burn 45.2x); tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (assumption: sustained)",
+            "incident_id": "INC-0001"
+          }
+        ],
+        "snapshot": {
+          "service": "payments-api",
+          "as_of": "2026-12-02T20:05:00Z",
+          "sli": 0.96,
+          "error_rate": 0.04,
+          "totals": {
+            "seen": 32400,
+            "raw_errors": 3600,
+            "user_visible": 30000,
+            "user_visible_errors": 1200,
+            "removed": 2400
+          },
+          "exclusions": [
+            {
+              "rule_id": "canary-route",
+              "removed": 0
+            },
+            {
+              "rule_id": "mesh-local-rate-limit",
+              "removed": 0
+            },
+            {
+              "rule_id": "retried-attempt",
+              "removed": 2400
+            }
+          ],
+          "budget": {
+            "allowed_failures": 259200.0,
+            "consumed": 1200,
+            "consumed_pct": 0.463,
+            "remaining_pct": 99.537
+          },
+          "page": true,
+          "decision_reason": "tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)"
+        },
+        "attribution": {
+          "id": "ATT-0001",
+          "decision": "ATTRIBUTED",
+          "support": "supported",
+          "cause_kind": "change",
+          "failure_mode": "URX",
+          "object_kind": "VirtualService",
+          "object_name": "payments-to-ledger",
+          "change_refs": [
+            "CFG-019"
+          ],
+          "reason": "VirtualService/payments-to-ledger: http[].retries.attempts 0->2 (retries_raised; signal seen; before onset)",
+          "notes": [
+            "{ true }",
+            "{run_id=\"RUN-0001\"}",
+            "{__name__=~'.+'}{} (run RUN-0001)",
+            "SELECT * FROM request_observations WHERE run_id='RUN-0001' AND ts BETWEEN '2026-12-02T20:00:00+00:00' AND '2026-12-02T20:05:00+00:00' ORDER BY ts, seq",
+            "changes(run=RUN-0001, sources=all, from=1970-01-01T00:00:00+00:00, to=2026-12-02T20:05:00+00:00)"
+          ],
+          "produced_by": "rules"
+        },
+        "evidence": [
+          {
+            "kind": "metric",
+            "ref": "MET-D5",
+            "role": "supports",
+            "label": "http_requests_errors_total = 1200: user-visible errors at the edge",
+            "query": "sum(increase(http_requests_errors_total{service=\"payments-api\",source=\"gateway-edge\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-D2",
+            "role": "supports",
+            "label": "envoy_cluster_upstream_rq_retry = 2400: retried attempts",
+            "query": "sum(increase(envoy_cluster_upstream_rq_retry{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "span",
+            "ref": "SPN-D1",
+            "role": "supports",
+            "label": "payments-api -> ledger-service: 503 URX (CLIENT)",
+            "query": "spans{trace_id=\"tr-d01\",span_id=\"d1-cli\"}"
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-D1",
+            "role": "supports",
+            "label": "payments-api: retry exhausted",
+            "query": "logs{service=\"payments-api\"} | trace_id=\"tr-d01\""
+          },
+          {
+            "kind": "change",
+            "ref": "CFG-019",
+            "role": "supports",
+            "label": "VirtualService/payments-to-ledger http[0].retries.attempts: 0 -> 2, commit 5d8e1aa, by rakib.hasan@kolapata.example (human), effective 2026-12-02T12:20:00+00:00",
+            "query": "changes{source=\"git\",object=\"VirtualService/payments-to-ledger\",field=\"http[0].retries.attempts\"}"
+          }
+        ],
+        "impact": {
+          "user_visible_requests": 30000,
+          "user_visible_errors": 1200,
+          "user_visible_rate": 0.04,
+          "internal_rate": 0.12,
+          "attempts": 32400,
+          "failed_attempts": 3600,
+          "amplification": {
+            "rq_total": 32400.0,
+            "rq_retry": 2400.0,
+            "part1_factor": 3.0,
+            "failed_attempt_rate": 0.1111,
+            "attempts_per_failed_request": 3.0,
+            "load_amplification": 1.08,
+            "method": "counters: attempts = envoy_cluster_upstream_rq_total (32400), retries = envoy_cluster_upstream_rq_retry (2400)"
+          },
+          "radius": {
+            "services": [
+              "payments-api"
+            ],
+            "routes": [
+              "/v1/payments/charge",
+              "/v1/payments/status",
+              "/v1/payments/refund"
+            ],
+            "pods": [],
+            "merchants": [],
+            "callers": [],
+            "off_edge": []
+          },
+          "counters": [
+            "MET-D1",
+            "MET-D2"
+          ],
+          "excluded": {}
+        },
+        "severity": {
+          "level": "SEV-1",
+          "reason": "tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (page)",
+          "impact_severity": "SEV-1",
+          "rule": 1
+        },
+        "incident": {
+          "id": "INC-0001",
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1"
+        }
+      },
+      "corrected": {
+        "scenario": "D",
+        "reading": "corrected",
+        "run_id": "RUN-0001",
+        "detections": [
+          {
+            "kind": "burn",
+            "service": "payments-api",
+            "subject": null,
+            "severity_hint": "SEV-1",
+            "summary": "payments-api user-visible errors 4.5% (burn 45.2x); tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (assumption: sustained)",
+            "incident_id": "INC-0001"
+          }
+        ],
+        "snapshot": {
+          "service": "payments-api",
+          "as_of": "2026-12-02T20:05:00Z",
+          "sli": 0.96,
+          "error_rate": 0.04,
+          "totals": {
+            "seen": 32400,
+            "raw_errors": 3600,
+            "user_visible": 30000,
+            "user_visible_errors": 1200,
+            "removed": 2400
+          },
+          "exclusions": [
+            {
+              "rule_id": "canary-route",
+              "removed": 0
+            },
+            {
+              "rule_id": "mesh-local-rate-limit",
+              "removed": 0
+            },
+            {
+              "rule_id": "retried-attempt",
+              "removed": 2400
+            }
+          ],
+          "budget": {
+            "allowed_failures": 259200.0,
+            "consumed": 1200,
+            "consumed_pct": 0.463,
+            "remaining_pct": 99.537
+          },
+          "page": true,
+          "decision_reason": "tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)"
+        },
+        "attribution": {
+          "id": "ATT-0001",
+          "decision": "ATTRIBUTED",
+          "support": "supported",
+          "cause_kind": "change",
+          "failure_mode": "URX",
+          "object_kind": "VirtualService",
+          "object_name": "payments-to-ledger",
+          "change_refs": [
+            "CFG-019"
+          ],
+          "reason": "VirtualService/payments-to-ledger: http[].retries.attempts 0->2 (retries_raised; signal seen; before onset)",
+          "notes": [
+            "{ true }",
+            "{run_id=\"RUN-0001\"}",
+            "{__name__=~'.+'}{} (run RUN-0001)",
+            "SELECT * FROM request_observations WHERE run_id='RUN-0001' AND ts BETWEEN '2026-12-02T20:00:00+00:00' AND '2026-12-02T20:05:00+00:00' ORDER BY ts, seq",
+            "changes(run=RUN-0001, sources=all, from=1970-01-01T00:00:00+00:00, to=2026-12-02T20:05:00+00:00)"
+          ],
+          "produced_by": "rules"
+        },
+        "evidence": [
+          {
+            "kind": "metric",
+            "ref": "MET-D5",
+            "role": "supports",
+            "label": "http_requests_errors_total = 1200: user-visible errors at the edge",
+            "query": "sum(increase(http_requests_errors_total{service=\"payments-api\",source=\"gateway-edge\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "metric",
+            "ref": "MET-D2",
+            "role": "supports",
+            "label": "envoy_cluster_upstream_rq_retry = 2400: retried attempts",
+            "query": "sum(increase(envoy_cluster_upstream_rq_retry{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"})) [2026-12-02T20:00:00+00:00 .. 2026-12-02T20:05:00+00:00]"
+          },
+          {
+            "kind": "span",
+            "ref": "SPN-D1",
+            "role": "supports",
+            "label": "payments-api -> ledger-service: 503 URX (CLIENT)",
+            "query": "spans{trace_id=\"tr-d01\",span_id=\"d1-cli\"}"
+          },
+          {
+            "kind": "log",
+            "ref": "LOG-D1",
+            "role": "supports",
+            "label": "payments-api [URX]: retry exhausted",
+            "query": "logs{service=\"payments-api\"} | trace_id=\"tr-d01\""
+          },
+          {
+            "kind": "change",
+            "ref": "CFG-019",
+            "role": "supports",
+            "label": "VirtualService/payments-to-ledger http[0].retries.attempts: 0 -> 2, commit 5d8e1aa, by rakib.hasan@kolapata.example (human), effective 2026-12-02T12:20:00+00:00",
+            "query": "changes{source=\"git\",object=\"VirtualService/payments-to-ledger\",field=\"http[0].retries.attempts\"}"
+          }
+        ],
+        "impact": {
+          "user_visible_requests": 30000,
+          "user_visible_errors": 1200,
+          "user_visible_rate": 0.04,
+          "internal_rate": 0.12,
+          "attempts": 32400,
+          "failed_attempts": 3600,
+          "amplification": {
+            "rq_total": 32400.0,
+            "rq_retry": 2400.0,
+            "part1_factor": 3.0,
+            "failed_attempt_rate": 0.1111,
+            "attempts_per_failed_request": 3.0,
+            "load_amplification": 1.08,
+            "method": "counters: attempts = envoy_cluster_upstream_rq_total (32400), retries = envoy_cluster_upstream_rq_retry (2400)"
+          },
+          "radius": {
+            "services": [
+              "payments-api"
+            ],
+            "routes": [
+              "/v1/payments/charge",
+              "/v1/payments/status",
+              "/v1/payments/refund"
+            ],
+            "pods": [],
+            "merchants": [],
+            "callers": [],
+            "off_edge": []
+          },
+          "counters": [
+            "MET-D1",
+            "MET-D2"
+          ],
+          "excluded": {}
+        },
+        "severity": {
+          "level": "SEV-1",
+          "reason": "tier 1 fired: 1h 45.2x and 5m 45.2x >= 14.4x (page)",
+          "impact_severity": "SEV-1",
+          "rule": 1
+        },
+        "incident": {
+          "id": "INC-0001",
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1"
+        }
+      }
+    }
+  }
+}
