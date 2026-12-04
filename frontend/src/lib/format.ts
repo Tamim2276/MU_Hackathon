@@ -19,7 +19,12 @@ export function pctValue(value: number | null | undefined): string {
 export function burn(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value))
     return NO_DATA;
-  return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}×`;
+  // Below 1× keep two significant digits so a small burn never reads as "0×" (0.06 → "0.06×").
+  const opts =
+    value !== 0 && Math.abs(value) < 1
+      ? { maximumSignificantDigits: 2 }
+      : { maximumFractionDigits: 1 };
+  return `${value.toLocaleString("en-US", opts)}×`;
 }
 
 /** Counts with separators: 25758 → "25,758". */

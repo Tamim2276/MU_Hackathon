@@ -1,9 +1,8 @@
 {
   "id": "INC-0007",
-  "run_id": "RUN-0005",
-  "scenario": "A",
-  "reading": "corrected",
+  "run_id": "RUN-0001",
   "service": "payments-api",
+  "group_key": "payments-api:burn",
   "summary": "payments-api user-visible errors 14.2% (burn 142x)",
   "status": "AWAITING_APPROVAL",
   "severity": "SEV-1",
@@ -15,161 +14,13 @@
     "fallback_from": null
   },
   "autonomy_level": "L2",
-  "indicator": {
-    "...": "IndicatorSnapshot as above"
-  },
-  "attribution": {
-    "id": "ATT-0003",
-    "status": "proposed",
-    "object_kind": "DestinationRule",
-    "object_name": "ledger-service",
-    "changes": [
-      {
-        "field": "trafficPolicy.connectionPool.tcp.maxConnections",
-        "previous": "200",
-        "current": "20"
-      },
-      {
-        "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
-        "previous": "1024",
-        "current": "10"
-      }
-    ],
-    "change_ref": "CFG-014",
-    "commit_sha": "a41f9c2",
-    "author": {
-      "id": "farhana.akter@kolapata.example",
-      "kind": "human"
-    },
-    "committed_at": "2026-12-02T19:55:00Z",
-    "merged_at": "2026-12-02T19:55:30Z",
-    "synced_at": "2026-12-02T19:56:00Z",
-    "message": "hotfix: cap ledger upstream connections during freeze",
-    "message_injection_flag": false,
-    "failure_mode": "UO",
-    "mechanism": "caller-side pending-request limit overflow; 503 UO seen at reporter=source only",
-    "support": "supported",
-    "narrative": "payments-api is the victim. Its sidecar refuses calls to ledger-service because commit a41f9c2 cut the pool …",
-    "unresolved": [
-      "Was the cap a deliberate freeze mitigation? The author is a person and the change is 10 minutes old."
-    ],
-    "evidence": [
-      {
-        "kind": "metric",
-        "ref": "MET-A4",
-        "label": "upstream_rq_pending_overflow = 4,260",
-        "role": "supports",
-        "query": "sum(increase(envoy_cluster_upstream_rq_pending_overflow{cluster=~\".*ledger-service.*\"}[5m]))"
-      },
-      {
-        "kind": "log",
-        "ref": "LOG-A1",
-        "label": "reset reason: overflow (UO)",
-        "role": "supports",
-        "query": "{service=\"payments-api\"} |= \"overflow\""
-      },
-      {
-        "kind": "span",
-        "ref": "SPN-A3",
-        "label": "CLIENT span 503 UO, no ledger SERVER span",
-        "role": "supports",
-        "query": "{ span.response_flags = \"UO\" }"
-      }
-    ],
-    "ruled_out": [
-      {
-        "candidate": "ledger-service pods down",
-        "reason": "8/8 replicas ready (MET-A8)",
-        "evidence_refs": ["MET-A8"]
-      },
-      {
-        "candidate": "CFG-009 maxConnections 100 -> 200 (2026-11-27)",
-        "reason": "older change that raised the limit; no mechanism",
-        "evidence_refs": ["CFG-009"]
-      }
-    ],
-    "sources_searched": ["git"],
-    "produced_by": "rules+gemini-3.8-live",
-    "influenced_by": []
-  },
-  "impact": {
-    "radius": {
-      "services": ["payments-api"],
-      "routes": [
-        "/v1/payments/charge",
-        "/v1/payments/status",
-        "/v1/payments/refund"
-      ],
-      "pods": [],
-      "merchants": [],
-      "callers": []
-    },
-    "user_visible": {
-      "requests": 30000,
-      "errors": 4260,
-      "rate": 0.142
-    },
-    "internal": {
-      "attempts": 30000,
-      "rate": 0.142
-    },
-    "amplification": {
-      "part1_factor": 1.0,
-      "load_amplification": 1.0,
-      "method": "no retries configured"
-    }
-  },
-  "plan": {
-    "id": "PLAN-0004",
-    "status": "awaiting_approval",
-    "actions": [
-      {
-        "id": "ACT-0009",
-        "order": 1,
-        "type": "set_field",
-        "ladder_level": "roll_back",
-        "target": "DestinationRule/ledger-service",
-        "params": {
-          "fields": {
-            "trafficPolicy.connectionPool.tcp.maxConnections": "200",
-            "trafficPolicy.connectionPool.http.http1MaxPendingRequests": "1024"
-          }
-        },
-        "idempotency_class": "idempotent",
-        "reversible": true,
-        "reversibility": "compensation re-applies 20 / 10",
-        "blast_radius": "ledger-service pool for payments-api callers",
-        "required_autonomy": "L2",
-        "out_of_band": true,
-        "verdicts": [
-          {
-            "guard": "human_recency",
-            "outcome": "hold",
-            "reason": "farhana.akter (human) changed it 10 min ago (< 30 min)"
-          },
-          {
-            "guard": "emergency_record",
-            "outcome": "pass",
-            "reason": "message does not match ^EMERGENCY-; 'hotfix' treated as a hint"
-          },
-          {
-            "guard": "self_heal_owner",
-            "outcome": "pass",
-            "reason": "no self-healing controller on infra/mesh in this scenario"
-          }
-        ],
-        "decision": "hold",
-        "status": "awaiting_approval"
-      }
-    ]
-  },
-  "executions": [],
-  "verification": null,
-  "closure": null,
-  "budget": {
-    "consumed_pct": 1.64,
-    "remaining_pct": 98.36
-  },
+  "attribution": { "id": "ATT-0003" },
+  "plan": { "id": "PLAN-0004" },
+  "escalation_reasons": [],
+  "reopen_count": 0,
+  "budget": { "consumed": 1.64, "remaining": 98.36 },
+  "version": 6,
   "opened_at": "2026-12-02T20:04:30Z",
-  "updated_at": "2026-12-02T20:05:00Z"
+  "updated_at": "2026-12-02T20:05:00Z",
+  "closed_at": null
 }

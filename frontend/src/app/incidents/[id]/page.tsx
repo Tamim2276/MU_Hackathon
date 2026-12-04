@@ -1,8 +1,16 @@
+import { Suspense } from "react";
+
+import { IncidentDetailFromRoute } from "@/components/incidents/IncidentDetailView";
+
+/** The id comes from the URL at request time, so the page body renders inside Suspense (Next.js 16). */
 export default function IncidentDetailPage() {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Incident detail</h1>
-      <p className="text-gray-500">Coming in A4.</p>
+    <main className="p-6">
+      <Suspense
+        fallback={<p className="text-sm text-slate-700">Loading incident…</p>}
+      >
+        <IncidentDetailFromRoute />
+      </Suspense>
     </main>
   );
 }
