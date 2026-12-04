@@ -19,6 +19,8 @@ from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, GuardFacts, NoFacts, PlanService
 from chabagan.application.usecases.decision.status import DecisionStatus
 from chabagan.application.usecases.decision.target_facts import PlatformFacts
+from chabagan.application.usecases.decision.verify import Verifier
+from chabagan.domain.remediation.verification import VerificationConfig
 from chabagan.domain.safety import SafetyConfig
 
 MEMORY_URL_PREFIX = "memory"
@@ -141,6 +143,20 @@ def register(container: Any, settings: Any) -> None:
         lambda c: Dispatcher(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),
     )
     container.provide("guard_facts", _guard_facts)
+    container.provide(
+        "verifier",
+        lambda c: Verifier(
+            c.get("uow_factory"),
+            c.get("indicator_evaluator"),  # Yeaser's, on the tail telemetry
+            c.get("world_state"),
+            c.get("remediation"),
+            c.get("plan_service"),
+            VerificationConfig.from_mapping(
+                c.get("safety_config").verification, c.get("safety_config").max_remediation_attempts
+            ),
+            c.get("decision_clock"),
+        ),
+    )
     container.provide(
         "controller_sim",
         lambda c: ControllerSimulator(
