@@ -27,33 +27,41 @@ export type SystemStatus = {
   monitored_service: Record<string, string>;
 };
 
-export type BurnWindow = { window: string; value: number };
+export type BurnWindow = { window: string; value: number | null };
+
+/** One monitored service (14B-1). Mirrors backend schemas/dashboard.py ServiceTile. */
+export type ServiceTile = {
+  service: string;
+  run_id: string | null;
+  request_rate_per_s: number | null;
+  user_visible_error_rate: number | null;
+  burn: { short: BurnWindow; long: BurnWindow; tier_fired: number | null };
+  budget_remaining_pct: number | null;
+  excluded: Record<string, number>;
+};
+
+/** Platform's own health (14B-2); null = not known yet (filled by A8). */
+export type PlatformTiles = {
+  worker: { healthy: boolean | null; heartbeat_age_s: number | null };
+  outbox: { depth: number | null; oldest_age_s: number | null };
+  actions: { succeeded: number | null; failed: number | null };
+  api: { request_rate_per_s: number | null; p95_ms: number | null };
+};
+
+export type AlertState = {
+  name: string;
+  state: "firing" | "resolved";
+  fired_at: string | null;
+  cleared_at: string | null;
+};
 
 export type DashboardSummary = {
   generated_at: string;
-  telemetry_path: string;
-  read_only: boolean;
-  ai_status: "ok" | "degraded" | "unavailable";
-  services: {
-    service: string;
-    run_id: string;
-    request_rate_per_s: number;
-    user_visible_error_rate: number;
-    burn: { short: BurnWindow; long: BurnWindow; tier_fired: number | null };
-    budget_remaining_pct: number;
-    excluded: Record<string, number>;
-  }[];
+  telemetry_path: string | null;
+  read_only: boolean | null;
+  ai_status: "ok" | "degraded" | "unavailable" | null;
+  services: ServiceTile[];
   incidents: Record<string, number>;
-  platform: {
-    worker: { healthy: boolean; heartbeat_age_s: number };
-    outbox: { depth: number; oldest_age_s: number };
-    actions: { succeeded: number; failed: number };
-    api: { request_rate_per_s: number; p95_ms: number };
-  };
-  alerts: {
-    name: string;
-    state: "firing" | "resolved";
-    fired_at: string | null;
-    cleared_at: string | null;
-  }[];
+  platform: PlatformTiles;
+  alerts: AlertState[];
 };
