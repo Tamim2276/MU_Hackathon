@@ -39,6 +39,16 @@ class ExclusionRule:
     enabled: bool
     match: dict[str, Any]
 
+    def matches(self, obs: Any) -> bool:
+        """True when every condition in `match` holds for the observation (rule enabled or not)."""
+        for key, want in self.match.items():
+            if key == "attempt_number_gt":
+                if not getattr(obs, "attempt_number", 0) > int(want):
+                    return False
+            elif getattr(obs, key, None) != want:
+                return False
+        return True
+
     def describe(self) -> str:
         """Human-readable rule, e.g. "canary-route: is_canary = true"."""
         parts = [MATCH_KEYS[k].format(v=_show(v)) for k, v in self.match.items()]
