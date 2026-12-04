@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+frontend/.next/
+var/*
+!var/.gitkeep
+fixtures/verbose/
+*.om
+tsdb-*/
+.DS_Store
+*.egg-info/
+.import_linter_cache/

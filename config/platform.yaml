@@ -1,0 +1,8 @@
+# Owner: Ariful (section 4.19).
+telemetry: { mode: fixture, live: { prometheus: http://localhost:9090, loki: http://localhost:3100, tempo: http://localhost:3200 },
+             query_rate_per_second: 5 }
+changes: { source: fixture }
+remediation: { adapter: simulated_cluster, sync_delay_seconds: 30 }   # simulated_cluster | git_pr
+notify: { adapter: in_app }
+self_slo: { availability: 0.99, p95_ms: 500, window: 1h }
+alerts: { worker_stall_seconds: 60, heartbeat_stale_seconds: 30 }

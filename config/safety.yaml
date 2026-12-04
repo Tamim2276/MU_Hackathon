@@ -1,0 +1,23 @@
+# Owner: Ragib. Shapes from BUILD_PLAN sections 4.11 and 4.19.
+human_change_hold_minutes: 30
+emergency_pattern: "^EMERGENCY-"
+max_blast_radius: { services: 1 }
+max_remediation_attempts: 2
+verification: { hold_ticks: 3 }
+guards: [human_recency, emergency_record, self_heal_owner, sync_window, idempotency, blast_radius, value_sanity, autonomy, approval]
+value_rules:
+  "trafficPolicy.connectionPool.tcp.maxConnections": { min: 1 }
+  "trafficPolicy.connectionPool.http.http1MaxPendingRequests": { min: 1 }
+# Action catalogue (section 4.11). Anything not listed here is not on the allowlist.
+actions:
+  retry_with_backoff:  { ladder_level: retry_with_backoff, idempotency_class: idempotent,     reversible: true,  default_autonomy: L3, out_of_band: false }
+  refresh:             { ladder_level: refresh,            idempotency_class: idempotent,     reversible: true,  default_autonomy: L3, out_of_band: false }
+  circuit_break_route: { ladder_level: circuit_break,      idempotency_class: idempotent,     reversible: true,  default_autonomy: L3, out_of_band: true }
+  shed_load:           { ladder_level: circuit_break,      idempotency_class: idempotent,     reversible: true,  default_autonomy: L2, out_of_band: true }
+  fall_back:           { ladder_level: fall_back,          idempotency_class: idempotent,     reversible: true,  default_autonomy: L2, out_of_band: true }
+  set_field:           { ladder_level: roll_back,          idempotency_class: idempotent,     reversible: true,  default_autonomy: L2, out_of_band: true }
+  open_revert_pr:      { ladder_level: roll_back,          idempotency_class: idempotent,     reversible: true,  default_autonomy: L1, out_of_band: false }
+  quarantine_pod:      { ladder_level: quarantine,         idempotency_class: non_idempotent, reversible: partly, default_autonomy: L2, out_of_band: true }
+  quarantine_subset:   { ladder_level: quarantine,         idempotency_class: non_idempotent, reversible: partly, default_autonomy: L2, out_of_band: true }
+  restart_pod:         { ladder_level: refresh,            idempotency_class: non_idempotent, reversible: false, default_autonomy: L2, out_of_band: true }
+  escalate:            { ladder_level: escalate,           idempotency_class: idempotent,     reversible: null,  default_autonomy: L3, out_of_band: false }
