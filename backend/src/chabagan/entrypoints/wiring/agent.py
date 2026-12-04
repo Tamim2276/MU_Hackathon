@@ -63,6 +63,10 @@ def _deps(c: Any) -> AgentDeps:
         now=_now,
         reasoning_name=str(first.get("name") or "rules"),
         reasoning_model=first.get("model"),
+        pull_requests=c.get("git_pr") if c.has("git_pr") else None,
+        remediation_adapter=str(c.get("remediation_default"))
+        if c.has("remediation_default")
+        else "simulated_cluster",
     )
 
 

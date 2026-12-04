@@ -194,9 +194,10 @@ class AgentCore:
                 self._finish(ctx, "waiting_human", "no approved action to execute")
             return
         key = f"agent-{action.id}"
-        self.tools.call(ctx, "executor", "apply_simulated_action",
+        tool = "open_revert_pr" if action.type == "open_revert_pr" else "apply_simulated_action"
+        self.tools.call(ctx, "executor", tool,
                         {"action_id": action.id, "idempotency_key": key, "dry_run": True})  # fmt: skip
-        self.tools.call(ctx, "executor", "apply_simulated_action",
+        self.tools.call(ctx, "executor", tool,
                         {"action_id": action.id, "idempotency_key": key, "dry_run": False})  # fmt: skip
         ctx.facts["executed"] = True
         ctx.tracker.action()
@@ -243,9 +244,16 @@ class AgentCore:
 
     def _approved_action(self, ctx: RunContext) -> Any:
         plans = self.d.plans.for_incident(ctx.incident_id)
+        done = {e.action_id for e in self.d.executor.executions(ctx.incident_id)}
         for plan in reversed(plans):
             for action in sorted(plan.actions, key=lambda a: a.order):
-                if action.status == "approved":
+                if action.id in done:
+                    continue  # already dispatched (L3, or an earlier run): never a second effect
+                # a named human's approval marks the plan approved; its allowed primary action runs
+                approved_primary = (
+                    plan.status == "approved" and action.id == plan.primary.id and action.decision == "allow"
+                )
+                if action.status == "approved" or approved_primary:
                     return action
         return None
 

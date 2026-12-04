@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
+from chabagan.application.ports.remediation import RemediationCommand
+from chabagan.application.usecases.decision.dispatch import field_changes
 from chabagan.domain.agent import AGENT_TOOLS
 from chabagan.domain.guardrails import REJECT, BudgetTracker, GuardrailDecision, InputGuard, ToolGuard
 from chabagan.domain.shared.errors import DomainError
@@ -56,6 +58,8 @@ class AgentDeps:
     mono: Callable[[], float] = time.monotonic
     reasoning_name: str = "rules"
     reasoning_model: str | None = None
+    pull_requests: Any = None  # the Git PR adapter (R9): dry-run previews and the PR records
+    remediation_adapter: str = "simulated_cluster"  # platform.yaml `remediation.adapter`
 
 
 @dataclass
@@ -273,6 +277,7 @@ class Toolbox:
         plan = self.d.plans.propose(
             ctx.incident_id, mechanism=req["mechanism"], target=req["target"],
             target_service=req.get("target_service"), changes=changes, missing=req.get("missing") or [],
+            remediation_adapter=str(req.get("remediation_adapter") or self.d.remediation_adapter),
             actor="agent", role="agent",
         )  # fmt: skip
         primary = plan.primary
@@ -283,25 +288,66 @@ class Toolbox:
 
     # ---------- write tools ----------
 
-    def _open_revert_pr(self, ctx: RunContext, args: Mapping[str, Any]) -> dict[str, Any]:
-        return {
-            "summary": "the Git pull-request adapter lands with R9; nothing was changed",
-            "available": False,
-        }
-
-    def _apply_simulated_action(self, ctx: RunContext, args: Mapping[str, Any]) -> dict[str, Any]:
-        action_id = str(args["action_id"])
+    def _action(self, ctx: RunContext, action_id: str) -> Any:
         plan = next(
             (p for p in reversed(self.d.plans.for_incident(ctx.incident_id)) if p.action(action_id)), None
         )
-        action = plan.action(action_id) if plan else None
+        return plan.action(action_id) if plan else None
+
+    def _open_revert_pr(self, ctx: RunContext, args: Mapping[str, Any]) -> dict[str, Any]:
+        """A field-level revert as a Git pull request (R9). The dry run reads what Git has now and shows
+        what the PR would set; the real call goes through the action executor like any action (approval,
+        safety chain, idempotency), and the dispatcher opens, checks, merges and syncs the PR."""
+        action_id = str(args["action_id"])
+        action = self._action(ctx, action_id)
+        if action is None:
+            return {"summary": f"no action {action_id} on this incident", "refs": []}
+        if action.type != "open_revert_pr":
+            return {"summary": f"{action_id} is {action.type}, not a Git revert; use apply_simulated_action",
+                    "refs": [action_id]}  # fmt: skip
+        if self.d.pull_requests is None:
+            return {"summary": "no Git pull-request adapter is wired; nothing was changed",
+                    "available": False, "refs": [action_id]}  # fmt: skip
+        run_id = str(self._incident(ctx)["run_id"])
+        key = str(args["idempotency_key"])
+        if args.get("dry_run"):
+            preview = []
+            for f, value in field_changes(action):
+                cmd = RemediationCommand(run_id, action_id, f"{key}:{f}", action.type, action.target, f,
+                                         None, value, dry_run=True)  # fmt: skip
+                r = self.d.pull_requests.dry_run(cmd)
+                preview.append({"field": f, "git_now": r.before, "pr_sets": value})
+            text = "; ".join(
+                f"{p['field'].rsplit('.', 1)[-1]} {p['git_now']} -> {p['pr_sets']}" for p in preview
+            )
+            return {"summary": f"dry run: one PR per field on {action.target}: {text}", "preview": preview,
+                    "refs": [action_id], "dry_run": True}  # fmt: skip
+        out = self._execute(ctx, action_id, key)
+        prs = [p for p in self.d.pull_requests.pull_requests(run_id) if p.action_id == action_id]
+        if prs:
+            out["pull_requests"] = [
+                {"id": p.id, "status": p.status, "field": p.field, "sync_due_at": str(p.sync_due_at or "")}
+                for p in prs
+            ]
+            out["summary"] += "; " + ", ".join(f"{p.id} {p.status}" for p in prs)
+            out["refs"] = [action_id, *(p.id for p in prs)]
+        else:
+            out["summary"] += "; the dispatcher opens the PR"
+        return out
+
+    def _apply_simulated_action(self, ctx: RunContext, args: Mapping[str, Any]) -> dict[str, Any]:
+        action_id = str(args["action_id"])
+        action = self._action(ctx, action_id)
         if action is None:
             return {"summary": f"no action {action_id} on this incident", "refs": []}
         if args.get("dry_run"):
             return {"summary": f"dry run: {action.type} on {action.target} with {action.params}",
                     "refs": [action_id], "dry_run": True}  # fmt: skip
+        return self._execute(ctx, action_id, str(args["idempotency_key"]))
+
+    def _execute(self, ctx: RunContext, action_id: str, key: str) -> dict[str, Any]:
         out = self.d.executor.execute(
-            ctx.incident_id, action_id, str(args["idempotency_key"]), actor="agent", role="agent",
+            ctx.incident_id, action_id, key, actor="agent", role="agent",
             body={"action_id": action_id},
         )  # fmt: skip
         body = dict(out.body)
