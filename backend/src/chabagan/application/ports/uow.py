@@ -8,6 +8,7 @@ from chabagan.application.ports.events import EventStore
 from chabagan.application.ports.idempotency import IdempotencyStore
 from chabagan.application.ports.outbox import Outbox
 from chabagan.domain.lifecycle import Incident
+from chabagan.domain.safety import ApprovalRecord, Plan
 
 
 class IncidentReadModel(Protocol):
@@ -30,12 +31,22 @@ class IdAllocator(Protocol):
     def next(self, prefix: str) -> str: ...  # "INC" -> "INC-0001", then "INC-0002", ...
 
 
+class PlanStore(Protocol):
+    def save(self, plan: Plan) -> None: ...  # insert or replace the plan and its actions
+    def get(self, plan_id: str) -> Plan | None: ...
+    def for_incident(self, incident_id: str) -> list[Plan]: ...  # oldest first
+    def awaiting_approval(self) -> list[Plan]: ...
+    def add_approval(self, record: ApprovalRecord) -> None: ...
+    def approvals(self, plan_id: str) -> list[ApprovalRecord]: ...
+
+
 class UnitOfWork(Protocol):
     events: EventStore
     outbox: Outbox
     idempotency: IdempotencyStore
     projection: IncidentReadModel
     ids: IdAllocator
+    plans: PlanStore
 
     def __enter__(self) -> UnitOfWork: ...
     def __exit__(self, *exc: Any) -> None: ...

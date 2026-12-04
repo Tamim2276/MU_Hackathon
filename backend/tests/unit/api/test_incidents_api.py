@@ -309,3 +309,44 @@ def test_history_of_unknown_id_is_404(client: TestClient) -> None:
     response = client.get("/history/PLAN-9999")
     assert response.status_code == 404
     assert response.json()["error"] == "NOT_FOUND"
+
+
+# ---------- plans and approvals (R3 S3) ----------
+
+
+def test_plan_approve_flow_over_http(client: TestClient, attributed: str) -> None:
+    body = {
+        "mechanism": "pool_limit_lowered",
+        "target": "DestinationRule/ledger-service",
+        "target_service": "ledger-service",
+        "changes": [
+            {"field": "trafficPolicy.connectionPool.tcp.maxConnections", "previous": "200", "current": "20"}
+        ],
+    }
+    assert client.post(f"/incidents/{attributed}/plans", json=body, headers=OWNER).status_code == 403
+    created = client.post(f"/incidents/{attributed}/plans", json=body, headers=SRE)
+    assert created.status_code == 201
+    plan = created.json()
+    primary = plan["actions"][0]
+    assert primary["reversible"] is True and len(primary["verdicts"]) == 9
+    assert client.get(f"/incidents/{attributed}/plans").json()[0]["id"] == plan["id"]
+    approval = {
+        "plan_id": plan["id"],
+        "decision": "approved",
+        "args_hash": primary["args_hash"],
+        "rationale": "ok",
+    }
+    if plan["status"] == "awaiting_approval":
+        wrong = client.post(
+            f"/incidents/{attributed}/approvals", json={**approval, "args_hash": "sha256:x"}, headers=SRE
+        )
+        assert (wrong.status_code, wrong.json()["error"]) == (409, "APPROVAL_MISSING")
+        done = client.post(f"/incidents/{attributed}/approvals", json=approval, headers=SRE)
+        assert done.status_code == 200 and done.json()["status"] == "approved"
+    assert client.get(f"/incidents/{attributed}").json()["status"] == "EXECUTING"
+
+
+def test_timeout_loop_is_discovered() -> None:
+    from chabagan.entrypoints.worker.main import discover
+
+    assert "approval_timeouts" in [loop.name for loop in discover(set())]

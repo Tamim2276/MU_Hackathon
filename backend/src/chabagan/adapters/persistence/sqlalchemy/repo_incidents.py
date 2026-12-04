@@ -23,6 +23,7 @@ _FROM_SNAPSHOT = (
     "severity",
     "severity_reason",
     "attribution_id",
+    "plan_id",
     "version",
     "opened_at",
     "updated_at",

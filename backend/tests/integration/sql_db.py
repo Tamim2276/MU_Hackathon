@@ -21,6 +21,9 @@ RAGIB_TABLES = (
     "incidents",
     "id_counters",
     "closures",
+    "plan_actions",
+    "approvals",
+    "plans",
     "demo_users",
     "system_settings",
 )

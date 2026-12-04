@@ -102,6 +102,7 @@ class Incident:
         self.severity = ""
         self.severity_reason = ""
         self.attribution_id: str | None = None
+        self.plan_id: str | None = None
         self.version = 0
         self.opened_at: datetime | None = None
         self.updated_at: datetime | None = None
@@ -193,6 +194,7 @@ class Incident:
             "severity": self.severity,
             "severity_reason": self.severity_reason,
             "attribution_id": self.attribution_id,
+            "plan_id": self.plan_id,
             "version": self.version,
             "opened_at": self.opened_at,
             "updated_at": self.updated_at,
@@ -250,6 +252,11 @@ class Incident:
 
     def propose_plan(self, *, plan_id: str, by: Stamp) -> None:
         self.state.propose_plan(self, by, _required("plan_id", plan_id))
+
+    def edit_plan(self, *, new_plan_id: str, rationale: str, by: Stamp) -> None:
+        self.state.edit_plan(
+            self, by, _required("new_plan_id", new_plan_id), _required("rationale", rationale)
+        )
 
     def request_approval(self, *, action_id: str, by: Stamp) -> None:
         self.state.request_approval(self, by, _required("action_id", action_id))
@@ -371,6 +378,10 @@ class Incident:
             self.status = IncidentStatus(event.after)
         if t in _NEW_ATTEMPT:
             self.recovery_verified = False
+        if t is E.PLAN_PROPOSED:
+            self.plan_id = p["plan_id"]
+        elif t is E.PLAN_EDITED:
+            self.plan_id = event.after
         if t is E.CAUSE_ATTRIBUTED:
             self.attribution_id = p["attribution_id"]
         elif t is E.ATTRIBUTION_CORRECTED:

@@ -25,6 +25,7 @@ class PlanRow(Base):
     edited_from: Mapped[str | None] = mapped_column(String(32))
     rationale: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(TZ)
+    approval_requested_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
 class PlanActionRow(Base):
@@ -37,12 +38,14 @@ class PlanActionRow(Base):
     target: Mapped[str] = mapped_column(String(256))
     params: Mapped[dict] = mapped_column(JSONB, default=dict)
     args_hash: Mapped[str] = mapped_column(String(128))
-    ladder_level: Mapped[str] = mapped_column(String(32))
+    ladder_level: Mapped[str | None] = mapped_column(String(32))
     idempotency_class: Mapped[str] = mapped_column(String(32))
-    reversible: Mapped[bool] = mapped_column(Boolean)
+    reversible: Mapped[str] = mapped_column(String(8))  # yes | no | partly | n/a
     reversibility: Mapped[str] = mapped_column(Text, default="")
     blast_radius: Mapped[Any | None] = mapped_column(JSONB)
-    required_autonomy: Mapped[str] = mapped_column(String(8))
+    required_autonomy: Mapped[str | None] = mapped_column(String(8))
+    allowlisted: Mapped[bool] = mapped_column(Boolean, default=True)
+    target_service: Mapped[str | None] = mapped_column(String(128))
     out_of_band: Mapped[bool] = mapped_column(Boolean, default=False)
     verdicts: Mapped[list] = mapped_column(JSONB, default=list)
     decision: Mapped[str] = mapped_column(String(16))  # allow|hold|refuse
