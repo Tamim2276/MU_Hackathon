@@ -53,6 +53,9 @@ class IncidentState:
     def request_approval(self, inc: Incident, by: Stamp, action_id: str) -> None:
         self._refuse(S.AWAITING_APPROVAL)
 
+    def edit_plan(self, inc: Incident, by: Stamp, new_plan_id: str, rationale: str) -> None:
+        self._refuse(S.PLANNING)
+
     def approve(self, inc: Incident, by: Stamp, action_id: str, note: str) -> None:
         self._refuse(S.EXECUTING)
 
@@ -141,6 +144,16 @@ class Attributed(IncidentState):
 class Planning(_CanEscalate):
     status = S.PLANNING
 
+    def edit_plan(self, inc: Incident, by: Stamp, new_plan_id: str, rationale: str) -> None:
+        inc._record(
+            E.PLAN_EDITED,
+            by,
+            note=rationale,
+            before=inc.plan_id,
+            after=new_plan_id,
+            payload={"plan_id": new_plan_id},
+        )
+
     def request_approval(self, inc: Incident, by: Stamp, action_id: str) -> None:
         inc._move(S.AWAITING_APPROVAL, E.APPROVAL_REQUESTED, by, payload={"action_id": action_id})
 
@@ -159,6 +172,16 @@ class Planning(_CanEscalate):
 
 class AwaitingApproval(_CanEscalate):
     status = S.AWAITING_APPROVAL
+
+    def edit_plan(self, inc: Incident, by: Stamp, new_plan_id: str, rationale: str) -> None:
+        inc._record(
+            E.PLAN_EDITED,
+            by,
+            note=rationale,
+            before=inc.plan_id,
+            after=new_plan_id,
+            payload={"plan_id": new_plan_id},
+        )
 
     def approve(self, inc: Incident, by: Stamp, action_id: str, note: str) -> None:
         inc._move(S.EXECUTING, E.APPROVAL_GRANTED, by, note=note, payload={"action_id": action_id})

@@ -15,6 +15,7 @@ from chabagan.adapters.persistence.sqlalchemy.repo_events import SqlEventStore
 from chabagan.adapters.persistence.sqlalchemy.repo_idempotency import SqlIdempotencyStore
 from chabagan.adapters.persistence.sqlalchemy.repo_incidents import IncidentProjection, SqlIdAllocator
 from chabagan.adapters.persistence.sqlalchemy.repo_outbox import SqlOutbox
+from chabagan.adapters.persistence.sqlalchemy.repo_plans import SqlPlanStore
 from chabagan.application.ports.events import StoreUnavailable
 
 
@@ -28,6 +29,7 @@ class SqlUnitOfWork:
     idempotency: SqlIdempotencyStore
     projection: IncidentProjection
     ids: SqlIdAllocator
+    plans: SqlPlanStore
     session: Session
 
     def __init__(self, session_factory: sessionmaker, now: Callable[[], datetime] = _utc_now) -> None:
@@ -46,6 +48,7 @@ class SqlUnitOfWork:
         self.idempotency = SqlIdempotencyStore(self.session)
         self.projection = IncidentProjection(self.session)
         self.ids = SqlIdAllocator(self.session)
+        self.plans = SqlPlanStore(self.session)
         return self
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:

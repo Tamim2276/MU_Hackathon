@@ -11,6 +11,7 @@ from chabagan.adapters.persistence.memory.events import InMemoryEventStore
 from chabagan.adapters.persistence.memory.idempotency import InMemoryIdempotencyStore
 from chabagan.adapters.persistence.memory.incidents import InMemoryIdAllocator, InMemoryIncidentProjection
 from chabagan.adapters.persistence.memory.outbox import InMemoryOutbox
+from chabagan.adapters.persistence.memory.plans import InMemoryPlanStore
 
 # (store attribute, its internal state attributes) saved on enter and put back on error.
 _STATE = {
@@ -19,6 +20,7 @@ _STATE = {
     "idempotency": ("_items",),
     "projection": ("rows",),
     "ids": ("counters",),
+    "plans": ("items", "records"),
 }
 
 
@@ -37,8 +39,10 @@ class InMemoryUnitOfWork:
         idempotency: InMemoryIdempotencyStore,
         projection: InMemoryIncidentProjection,
         ids: InMemoryIdAllocator,
+        plans: InMemoryPlanStore,
         lock: threading.RLock,
     ) -> None:
+        self.plans = plans
         self.events = events
         self.outbox = outbox
         self.idempotency = idempotency
@@ -55,6 +59,7 @@ class InMemoryUnitOfWork:
             InMemoryIdempotencyStore(),
             InMemoryIncidentProjection(),
             InMemoryIdAllocator(),
+            InMemoryPlanStore(),
             threading.RLock(),
         )
         return lambda: cls(*parts)

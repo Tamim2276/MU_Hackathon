@@ -9,6 +9,8 @@ from typing import Any
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
 from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.incidents import IncidentService
+from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
+from chabagan.domain.safety import SafetyConfig
 
 MEMORY_URL_PREFIX = "memory"
 
@@ -35,9 +37,29 @@ def _uow_factory(settings: Any) -> Callable[[], UnitOfWork]:
     return SqlUnitOfWork.factory(engine)
 
 
+def _yaml(settings: Any, name: str) -> dict[str, Any]:
+    import yaml
+
+    return yaml.safe_load((settings.config_path / name).read_text()) or {}
+
+
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", lambda c: WallClock())
     container.provide("uow_factory", lambda c: _uow_factory(settings))
     container.provide(
         "incident_service", lambda c: IncidentService(c.get("uow_factory"), c.get("decision_clock"))
+    )
+    container.provide("safety_config", lambda c: SafetyConfig.from_mapping(_yaml(settings, "safety.yaml")))
+    container.provide("agent_config", lambda c: _yaml(settings, "agent.yaml"))
+    container.provide(
+        "plan_service",
+        lambda c: PlanService(
+            c.get("uow_factory"),
+            c.get("decision_clock"),
+            c.get("safety_config"),
+            AutonomyPolicy.from_mapping(c.get("agent_config").get("autonomy", {})),
+            approval_timeout_minutes=int(
+                c.get("agent_config").get("approvals", {}).get("timeout_minutes", 10)
+            ),
+        ),
     )

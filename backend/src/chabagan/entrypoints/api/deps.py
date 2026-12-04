@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from chabagan.application.usecases.decision.incidents import IncidentService
+from chabagan.application.usecases.decision.plans import PlanService
 
 
 def incident_service(request: Request) -> IncidentService:
@@ -14,3 +15,10 @@ def incident_service(request: Request) -> IncidentService:
 
 
 IncidentSvc = Annotated[IncidentService, Depends(incident_service)]
+
+
+def plan_service(request: Request) -> PlanService:
+    return request.app.state.container.get("plan_service")
+
+
+PlanSvc = Annotated[PlanService, Depends(plan_service)]

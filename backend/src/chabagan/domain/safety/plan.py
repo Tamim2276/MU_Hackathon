@@ -6,6 +6,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from typing import Any
 
 from chabagan.domain.safety.catalogue import ActionSpec
@@ -85,3 +86,44 @@ class PlannedAction:
 
     def with_order(self, order: int) -> PlannedAction:
         return replace(self, order=order)
+
+
+@dataclass(frozen=True)
+class Plan:
+    id: str
+    incident_id: str
+    version: int
+    actions: tuple[PlannedAction, ...]
+    status: str  # see PlanService for the values
+    created_by: str
+    created_at: datetime
+    rationale: str = ""
+    edited_from: str | None = None
+    approval_requested_at: datetime | None = None
+
+    @property
+    def primary(self) -> PlannedAction:
+        """The first action: the one the incident waits on."""
+        return min(self.actions, key=lambda a: a.order)
+
+    def action(self, action_id: str | None) -> PlannedAction | None:
+        if action_id is None:
+            return self.primary
+        return next((a for a in self.actions if a.id == action_id), None)
+
+    def with_action(self, action: PlannedAction) -> Plan:
+        return replace(self, actions=tuple(action if a.id == action.id else a for a in self.actions))
+
+
+@dataclass(frozen=True)
+class ApprovalRecord:
+    """A human decision on one action, bound to its arguments hash."""
+
+    plan_id: str
+    action_id: str
+    args_hash: str
+    decision: str  # approved | rejected | escalated
+    actor: str
+    role: str
+    rationale: str
+    created_at: datetime

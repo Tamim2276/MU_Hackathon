@@ -31,3 +31,16 @@ def build(settings: Any) -> Container:
         if hasattr(module, "register"):
             module.register(container, settings)
     return container
+
+
+_shared: Container | None = None
+
+
+def shared() -> Container:
+    """One container per worker process (loops use this; the API builds its own in create_app)."""
+    global _shared
+    if _shared is None:
+        from chabagan.adapters.config.settings import Settings
+
+        _shared = build(Settings())
+    return _shared

@@ -7,11 +7,13 @@ from chabagan.domain.safety.chain import SafetyChain
 from chabagan.domain.safety.context import Approval, Controller, GuardContext, LastChange, principal_kind
 from chabagan.domain.safety.guards import GUARDS, Guard
 from chabagan.domain.safety.levels import AutonomyLevel, IdempotencyClass, LadderLevel
-from chabagan.domain.safety.plan import PlannedAction, Verdict, args_hash
+from chabagan.domain.safety.plan import ApprovalRecord, Plan, PlannedAction, Verdict, args_hash
 from chabagan.domain.safety.validator import plan_problems, validate_plan
 
 __all__ = [
     "GUARDS",
+    "ApprovalRecord",
+    "Plan",
     "Approval",
     "Controller",
     "Guard",
