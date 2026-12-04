@@ -9,10 +9,11 @@ import { describeError } from "@/components/Toast";
 
 import { CauseTab } from "./CauseTab";
 import { ImpactTab } from "./ImpactTab";
+import { PlanTab } from "./PlanTab";
 import { IncidentHeader } from "./IncidentHeader";
 import { OverviewTab } from "./OverviewTab";
 
-export const TABS = ["Overview", "Cause", "Impact"] as const;
+export const TABS = ["Overview", "Cause", "Impact", "Plan & actions"] as const;
 type Tab = (typeof TABS)[number];
 
 export function IncidentDetailView({ id }: { id: string }) {
@@ -75,6 +76,7 @@ export function IncidentDetailView({ id }: { id: string }) {
           <CauseTab incidentId={inc.id} status={inc.status} />
         )}
         {tab === "Impact" && <ImpactTab incident={inc} />}
+        {tab === "Plan & actions" && <PlanTab incident={inc} />}
       </div>
     </div>
   );

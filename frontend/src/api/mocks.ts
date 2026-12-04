@@ -1,4 +1,5 @@
 import dashboardSummary from "@/mocks/dashboard-summary.json";
+import executions from "@/mocks/executions.json";
 import evidenceIncident from "@/mocks/evidence-incident.json";
 import evidenceItem from "@/mocks/evidence-item.json";
 import history from "@/mocks/history.json";
@@ -9,6 +10,7 @@ import runs from "@/mocks/runs.json";
 import scenarios from "@/mocks/scenarios.json";
 import slo from "@/mocks/slo.json";
 import systemStatus from "@/mocks/system-status.json";
+import plans from "@/mocks/plans.json";
 import trajectory from "@/mocks/trajectory.json";
 
 /** Path patterns (query string ignored) → mock body. Unknown paths answer 404 like the real API. */
@@ -18,6 +20,8 @@ const ROUTES: [RegExp, unknown][] = [
   [/^\/indicators$/, indicators],
   [/^\/incidents$/, incidents],
   [/^\/incidents\/[^/]+$/, incident],
+  [/^\/incidents\/[^/]+\/plans$/, plans],
+  [/^\/incidents\/[^/]+\/executions$/, executions],
   [/^\/history\/[^/]+$/, history],
   [/^\/evidence$/, evidenceIncident],
   [/^\/evidence\/[^/]+\/[^/]+$/, evidenceItem],
