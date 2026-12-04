@@ -37,10 +37,27 @@ class ReasonIn(BaseModel):
 
 
 @router.post("/incidents/{incident_id}/closure")
-def close_incident(incident_id: str, body: ClosureIn, svc: IncidentSvc, who: Closer) -> dict[str, Any]:
+def close_incident(
+    incident_id: str, body: ClosureIn, request: Request, svc: IncidentSvc, who: Closer
+) -> dict[str, Any]:
     load_detail(svc, incident_id)
-    svc.close(incident_id, actor=who.actor, role=who.role, note=body.note)
+    row = svc.get(incident_id) or {}
+    budget = closure_budget(request.app.state.container, row.get("run_id"), row.get("service"))
+    svc.close(incident_id, actor=who.actor, role=who.role, note=body.note, budget=budget)
     return load_detail(svc, incident_id)
+
+
+def closure_budget(container: Any, run_id: str | None, service: str | None) -> dict[str, Any] | None:
+    """Error budget this incident consumed, from the latest indicator snapshot of its service (plan 4.13)."""
+    if not run_id or not service:
+        return None
+    try:
+        snap = container.get("snapshots").latest(run_id, service) or {}
+    except KeyError:  # analysis side not wired in this deployment
+        return None
+    budget = snap.get("budget") or {}
+    keys = ("consumed", "consumed_pct", "remaining_pct", "allowed_failures")
+    return {k: budget[k] for k in keys if k in budget} | {"snapshot_id": snap.get("id")} if budget else None
 
 
 @router.post("/incidents/{incident_id}/reopen")

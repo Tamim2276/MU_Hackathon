@@ -196,8 +196,10 @@ class IncidentService:
             lambda inc, by: inc.record_verification(recovered=recovered, reason=reason, by=by),
         )
 
-    def close(self, incident_id: str, actor: str, role: str, note: str) -> None:
-        self._run(incident_id, actor, role, lambda inc, by: inc.close(note=note, by=by))
+    def close(
+        self, incident_id: str, actor: str, role: str, note: str, budget: dict[str, Any] | None = None
+    ) -> None:
+        self._run(incident_id, actor, role, lambda inc, by: inc.close(note=note, by=by, budget=budget))
 
     def reopen(self, incident_id: str, actor: str, role: str, reason: str) -> None:
         self._run(incident_id, actor, role, lambda inc, by: inc.reopen(reason=reason, by=by))

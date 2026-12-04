@@ -126,6 +126,8 @@ class Incident:
         self.closed_at: datetime | None = None
         self.recovery_verified = False
         self.reopen_count = 0
+        self.budget_consumed: float | None = None  # % of the window's budget, at closure
+        self.budget_remaining: float | None = None
         self._closures: list[Closure] = []
         self._escalation_reasons: list[str] = []
         self._pending: list[DomainEvent] = []
@@ -219,6 +221,8 @@ class Incident:
             "closed_at": self.closed_at,
             "recovery_verified": self.recovery_verified,
             "reopen_count": self.reopen_count,
+            "budget_consumed": self.budget_consumed,
+            "budget_remaining": self.budget_remaining,
             "closures": self.closures,
             "escalation_reasons": self.escalation_reasons,
         }
@@ -304,8 +308,9 @@ class Incident:
     def escalate(self, *, reason: str, by: Stamp) -> None:
         self.state.escalate(self, by, _required("reason", reason))
 
-    def close(self, *, note: str = "", by: Stamp) -> None:
-        self.state.close(self, by, note)
+    def close(self, *, note: str = "", by: Stamp, budget: dict | None = None) -> None:
+        """Human closure; `budget` is the error budget this incident consumed, stored with the closure."""
+        self.state.close(self, by, note, budget)
 
     def resume(self, *, reason: str, by: Stamp) -> None:
         self.state.resume(self, by, _required("reason", reason))
@@ -447,6 +452,9 @@ class Incident:
         elif t is E.INCIDENT_RESOLVED:
             self._closures.append(Closure(event.actor, event.role, event.at, event.note))
             self.closed_at = event.at
+            budget = (p or {}).get("budget") or {}
+            self.budget_consumed = budget.get("consumed_pct")
+            self.budget_remaining = budget.get("remaining_pct")
         elif t is E.INCIDENT_ESCALATED:
             self._escalation_reasons.append(p["reason"])
         elif t is E.INCIDENT_REOPENED:
