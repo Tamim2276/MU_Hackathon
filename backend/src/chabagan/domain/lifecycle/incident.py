@@ -265,6 +265,19 @@ class Incident:
             E.SEVERITY_CHANGED, by, note=reason, before=self.severity, after=level, payload={"reason": reason}
         )
 
+    def assess_impact(self, *, level: str, reason: str, impact: Mapping[str, Any], by: Stamp) -> None:
+        """Impact assessed (Yeaser's R3 stage): sets the severity with its reason."""
+        _required("level", level)
+        _required("reason", reason)
+        self._record(
+            E.IMPACT_ASSESSED,
+            by,
+            note=reason,
+            before=self.severity,
+            after=level,
+            payload={"reason": reason, "impact": dict(impact)},
+        )
+
     def record_indicator(self, *, snapshot_ref: str, by: Stamp) -> None:
         self._record(
             E.INDICATOR_COMPUTED, by, payload={"snapshot_ref": _required("snapshot_ref", snapshot_ref)}
@@ -332,7 +345,7 @@ class Incident:
             self.recovery_verified = False
         if t is E.RECOVERY_VERIFIED:
             self.recovery_verified = True
-        elif t is E.SEVERITY_CHANGED:
+        elif t in (E.SEVERITY_CHANGED, E.IMPACT_ASSESSED):
             self.severity = event.after
             self.severity_reason = p["reason"]
         elif t is E.INCIDENT_RESOLVED:
