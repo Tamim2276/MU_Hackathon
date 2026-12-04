@@ -1,8 +1,9 @@
-export default function SloConfigurationPage() {
+import { SloConfigEditor } from "@/components/config/SloConfigEditor";
+
+export default function ConfigPage() {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">SLO configuration</h1>
-      <p className="text-gray-500">Coming in A3.</p>
+    <main className="p-6">
+      <SloConfigEditor />
     </main>
   );
 }

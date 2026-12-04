@@ -100,3 +100,63 @@ export type StartRunRequest = {
   reading: Reading;
   speed: number;
 };
+
+/** GET /slo (Yeaser) — mirrors config/slo.yaml. */
+export type Assumption = "sustained" | "clean_prior" | "require_data";
+
+export type SloConfigView = {
+  config_version: number;
+  long_window_assumption: Assumption;
+  services: {
+    service: string;
+    objective: number;
+    window_days: number;
+    budgeting_method: string;
+  }[];
+  exclusions: {
+    id: string;
+    enabled: boolean;
+    match: Record<string, unknown>;
+  }[];
+  burn_rate_ladder: {
+    tier: number;
+    long: string;
+    short: string;
+    factor: number;
+    action: "page" | "ticket";
+  }[];
+};
+
+/** PATCH /slo/{service} body: only the fields that change, plus a required reason (R1, versioned). */
+export type SloPatch = {
+  objective?: number;
+  window_days?: number;
+  long_window_assumption?: Assumption;
+  exclusions?: Record<string, boolean>;
+  reason: string;
+};
+
+/** IndicatorSnapshot fields the UI reads (BUILD_PLAN 6.5). */
+export type TierResult = {
+  tier: number;
+  long: string;
+  short: string;
+  factor: number;
+  long_burn: number | null;
+  short_burn: number | null;
+  fired: boolean;
+  action: string;
+};
+
+export type IndicatorSnapshot = {
+  id: number;
+  run_id: string;
+  service: string;
+  config_version: number;
+  objective: number;
+  sli: number | null;
+  error_rate: number | null;
+  totals: { seen: number; user_visible: number; user_visible_errors: number };
+  single_window_burn: { window: string; burn: number | null };
+  tiers: TierResult[];
+};
