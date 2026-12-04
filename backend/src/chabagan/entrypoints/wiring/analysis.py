@@ -138,7 +138,9 @@ def register(container: Any, settings: Any) -> None:
     container.provide("slo_config", lambda c: load_slo_config(c.get("settings").config_path))
     container.provide("db_engine", _engine)
     container.provide("telemetry_store", _store)
-    for name in ("metrics_query", "log_query", "trace_query", "change_query", "run_repository"):
+    for name in ("metrics_query", "log_query", "trace_query"):
+        container.provide(name, lambda c: _optional(c, "live_telemetry", "telemetry_store"))
+    for name in ("change_query", "run_repository"):
         container.provide(name, lambda c: c.get("telemetry_store"))
     container.provide("platform_context", lambda c: StoredPlatformContext(c.get("run_repository")))
     container.provide("clock", lambda c: ReplayClock(c.get("run_repository")))
