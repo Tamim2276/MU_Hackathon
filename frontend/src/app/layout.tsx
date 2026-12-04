@@ -6,6 +6,7 @@ import { isMockMode } from "@/api/config";
 import { Nav, NavFallback } from "@/components/Nav";
 import { QueryProvider } from "@/components/QueryProvider";
 import { RoleProvider } from "@/components/RoleProvider";
+import { ToastProvider } from "@/components/Toast";
 import { TopBar } from "@/components/TopBar";
 
 import "./globals.css";
@@ -22,12 +23,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
         <RoleProvider>
           <QueryProvider>
-            <TopBar />
-            <Suspense fallback={<NavFallback />}>
-              <Nav />
-            </Suspense>
-            <Banners mockData={isMockMode()} />
-            <div className="flex-1">{children}</div>
+            <ToastProvider>
+              <TopBar />
+              <Suspense fallback={<NavFallback />}>
+                <Nav />
+              </Suspense>
+              <Banners mockData={isMockMode()} />
+              <div className="flex-1">{children}</div>
+            </ToastProvider>
           </QueryProvider>
         </RoleProvider>
       </body>
