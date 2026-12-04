@@ -1,0 +1,50 @@
+# A8 + A9 test run (raw pytest -v output)
+# measured_at: 2026-12-04T19:55:00Z
+# code: main 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (before merge)
+# environment: Linux x86_64 (Anthropic cloud workspace), Python 3.12.3, PostgreSQL 16 (local), pytest from backend/requirements.lock
+# commands: pytest -v tests/unit/observability tests/unit/telemetry_live ; TEST_DATABASE_URL=… pytest -v -m integration tests/integration/test_ops_repository.py
+tests/unit/observability/test_alerts.py::test_step_fires_keeps_and_clears_only_after_the_recovery_period PASSED
+tests/unit/observability/test_alerts.py::test_every_definition_names_condition_window_and_recovery PASSED
+tests/unit/observability/test_alerts.py::test_page_burn_fires_and_clears_with_evidence PASSED
+tests/unit/observability/test_alerts.py::test_worker_stalled_fires_on_a_stale_heartbeat_and_clears_when_fresh_for_a_minute PASSED
+tests/unit/observability/test_alerts.py::test_worker_stalled_fires_when_the_outbox_is_too_old PASSED
+tests/unit/observability/test_alerts.py::test_self_heal_revert_fires_once_per_new_event_and_clears_after_ten_minutes PASSED
+tests/unit/observability/test_alerts.py::test_dead_mans_switch_is_evaluated_by_the_api_when_the_worker_is_dead PASSED
+tests/unit/observability/test_measure_latency.py::test_percentiles_use_nearest_rank PASSED
+tests/unit/observability/test_measure_latency.py::test_report_contains_the_five_required_facts PASSED
+tests/unit/observability/test_measure_latency.py::test_run_against_a_local_server PASSED
+tests/unit/observability/test_noop.py::test_noop_satisfies_the_port_and_does_nothing PASSED
+tests/unit/observability/test_platform.py::test_prom_adapter_records_spans_counters_and_histograms PASSED
+tests/unit/observability/test_platform.py::test_a_failing_span_is_counted_as_error PASSED
+tests/unit/observability/test_platform.py::test_request_stats_and_p95_from_buckets PASSED
+tests/unit/observability/test_platform.py::test_requeue_keeps_minutes_when_the_store_is_down PASSED
+tests/unit/observability/test_platform.py::test_own_slo_availability_p95_and_met PASSED
+tests/unit/observability/test_platform.py::test_platform_tiles_match_the_stored_values PASSED
+tests/unit/observability/test_platform.py::test_unknown_worker_is_not_reported_healthy PASSED
+tests/unit/observability/test_platform.py::test_middleware_times_requests_and_metrics_exposes_them PASSED
+tests/unit/observability/test_platform.py::test_ops_config_reads_platform_yaml_values PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_live_answers_when_healthy PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_failover_to_backup_is_automatic_labelled_and_reported_once_then_recovers PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_both_paths_down_stops_the_analysis PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_everything_else_goes_to_the_fixture_store PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_token_bucket_bounds_the_query_rate PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_breaker_needs_consecutive_failures PASSED
+tests/unit/telemetry_live/test_failover_and_budget.py::test_a_question_live_cannot_answer_goes_to_the_backup_without_a_failover PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_prometheus_counters_fill_gaps_with_none_and_show_the_query PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_prometheus_has_no_row_level_requests PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_selector_escapes_values PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_loki_lines_keep_their_text_as_data_and_their_metadata PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_tempo_search_then_fetch_maps_otlp_spans PASSED
+tests/unit/telemetry_live/test_live_adapters.py::test_backend_errors_are_raised_as_backend_error_and_counted PASSED
+tests/unit/telemetry_live/test_live_tools.py::test_replay_live_adds_run_id_without_touching_the_input PASSED
+tests/unit/telemetry_live/test_live_tools.py::test_exporter_renders_run_id_and_leaves_scrape_gaps_out PASSED
+tests/unit/telemetry_live/test_live_tools.py::test_exporter_position_advances_then_holds PASSED
+tests/unit/telemetry_live/test_telemetry_wiring.py::test_fixture_mode_registers_no_live_path PASSED
+tests/unit/telemetry_live/test_telemetry_wiring.py::test_failover_mode_builds_the_failover_adapter PASSED
+tests/unit/telemetry_live/test_telemetry_wiring.py::test_status_route_answers PASSED
+============================== 39 passed in 1.64s ==============================
+tests/integration/test_ops_repository.py::test_heartbeat_upsert_and_latest PASSED
+tests/integration/test_ops_repository.py::test_minutes_from_two_instances_merge PASSED
+tests/integration/test_ops_repository.py::test_alert_episode_round_trip PASSED
+tests/integration/test_ops_repository.py::test_platform_signals_and_tiles_match_the_tables PASSED
+============================== 4 passed in 0.73s ===============================
