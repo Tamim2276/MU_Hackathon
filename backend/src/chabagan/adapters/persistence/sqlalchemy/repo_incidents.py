@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from chabagan.adapters.persistence.sqlalchemy.models.incidents import IncidentRow
 from chabagan.application.ports.events import EventStore
-from chabagan.domain.lifecycle import Incident
+from chabagan.domain.lifecycle import Incident, IncidentStatus
 from chabagan.domain.shared.ids import prefixed_id
 
 # Projection columns filled from Incident.snapshot(); the others are owned by later stages.
@@ -22,6 +22,7 @@ _FROM_SNAPSHOT = (
     "status",
     "severity",
     "severity_reason",
+    "attribution_id",
     "version",
     "opened_at",
     "updated_at",
@@ -52,6 +53,18 @@ class IncidentProjection:
         if row is None:
             return None
         return {c.key: getattr(row, c.key) for c in IncidentRow.__table__.columns}
+
+    def find_open(self, run_id: str, group_key: str) -> str | None:
+        return self._s.scalar(
+            select(IncidentRow.id)
+            .where(
+                IncidentRow.run_id == run_id,
+                IncidentRow.group_key == group_key,
+                IncidentRow.status != IncidentStatus.RESOLVED.value,
+            )
+            .order_by(IncidentRow.opened_at.desc())
+            .limit(1)
+        )
 
     def rebuild(self, incident_id: str, events: EventStore) -> None:
         self.update(Incident.from_history(events.load(incident_id)))

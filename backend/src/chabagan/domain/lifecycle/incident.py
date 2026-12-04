@@ -75,6 +75,22 @@ def _required(field: str, value: str) -> str:
     return value
 
 
+def _attribution_payload(
+    attribution_id: str, object_name: str, field: str, value: str, ruled_out: list[str]
+) -> dict[str, Any]:
+    """ATTRIBUTED needs object + field + value + at least one ruled-out candidate (4.14)."""
+    payload = {
+        "attribution_id": _required("attribution_id", attribution_id),
+        "object_name": _required("object_name", object_name),
+        "field": _required("field", field),
+        "value": _required("value", value),
+        "ruled_out": list(ruled_out),
+    }
+    if not ruled_out:
+        raise ValidationFailed("ruled_out", "an attribution needs at least one ruled-out candidate")
+    return payload
+
+
 class Incident:
     def __init__(self) -> None:
         self.id = ""
@@ -85,6 +101,7 @@ class Incident:
         self.status = IncidentStatus.DETECTED
         self.severity = ""
         self.severity_reason = ""
+        self.attribution_id: str | None = None
         self.version = 0
         self.opened_at: datetime | None = None
         self.updated_at: datetime | None = None
@@ -175,6 +192,7 @@ class Incident:
             "status": self.status.value,
             "severity": self.severity,
             "severity_reason": self.severity_reason,
+            "attribution_id": self.attribution_id,
             "version": self.version,
             "opened_at": self.opened_at,
             "updated_at": self.updated_at,
@@ -200,16 +218,26 @@ class Incident:
         ruled_out: list[str],
         by: Stamp,
     ) -> None:
-        payload = {
-            "attribution_id": _required("attribution_id", attribution_id),
-            "object_name": _required("object_name", object_name),
-            "field": _required("field", field),
-            "value": _required("value", value),
-            "ruled_out": list(ruled_out),
-        }
-        if not ruled_out:
-            raise ValidationFailed("ruled_out", "an attribution needs at least one ruled-out candidate")
-        self.state.attribute(self, by, payload)
+        self.state.attribute(
+            self, by, _attribution_payload(attribution_id, object_name, field, value, ruled_out)
+        )
+
+    def confirm_attribution(self, *, note: str = "", by: Stamp) -> None:
+        self.state.confirm_attribution(self, by, note)
+
+    def correct_attribution(
+        self,
+        *,
+        attribution_id: str,
+        object_name: str,
+        field: str,
+        value: str,
+        ruled_out: list[str],
+        rationale: str,
+        by: Stamp,
+    ) -> None:
+        payload = _attribution_payload(attribution_id, object_name, field, value, ruled_out)
+        self.state.correct_attribution(self, by, payload, _required("rationale", rationale))
 
     def decline_attribution(self, *, reason: str, missing: list[str], by: Stamp) -> None:
         self.state.decline_attribution(self, by, _required("reason", reason), list(missing))
@@ -343,6 +371,10 @@ class Incident:
             self.status = IncidentStatus(event.after)
         if t in _NEW_ATTEMPT:
             self.recovery_verified = False
+        if t is E.CAUSE_ATTRIBUTED:
+            self.attribution_id = p["attribution_id"]
+        elif t is E.ATTRIBUTION_CORRECTED:
+            self.attribution_id = event.after
         if t is E.RECOVERY_VERIFIED:
             self.recovery_verified = True
         elif t in (E.SEVERITY_CHANGED, E.IMPACT_ASSESSED):
