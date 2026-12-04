@@ -65,6 +65,42 @@ def _fail_closed(factory: Callable[[], UnitOfWork], settings: Any) -> Callable[[
     return factory
 
 
+def _reasoning_chain(cfg: dict[str, Any], settings: Any) -> list[Any]:
+    """agent.yaml `reasoning:` -> adapters in order; the rules adapter is always last (plan 4.21).
+
+    adapter: rules -> rules only · fault -> llm-faults.json replay, then rules · llm -> the `llm.chain`
+    entries that can run here (Gemini Live needs GEMINI_API_KEY in .env), then rules.
+    """
+    from pathlib import Path
+
+    mode = str(cfg.get("adapter", "rules"))
+    chain: list[Any] = []
+    if mode == "fault":
+        from chabagan.adapters.reasoning.fault import FaultReasoning
+
+        path = Path(str(cfg.get("fault_file", "fixtures/agentic/llm-faults.json")))
+        if not path.is_absolute():
+            path = settings.fixtures_path.parent / path
+        chain.append(FaultReasoning.from_file(path))
+    elif mode == "llm":
+        llm = cfg.get("llm", {}) or {}
+        for name in llm.get("chain", []) or []:
+            if name == "gemini_live" and settings.gemini_configured:
+                from chabagan.adapters.reasoning.gemini_live import GeminiLiveClient, GeminiReasoning
+
+                g = llm.get("gemini_live", {}) or {}
+                client = GeminiLiveClient(
+                    api_key=settings.gemini_api_key.get_secret_value(),
+                    model=str(g.get("model", "gemini-3.8-live")),
+                    api_version=str(g.get("api_version", "v1beta")),
+                    timeout_seconds=float(g.get("timeout_seconds", 25)),
+                )
+                chain.append(GeminiReasoning(client.ask, client.model))
+            # ollama_qwen: not built (team decision for CP2); the chain goes straight to rules
+    chain.append(RulesReasoning())
+    return chain
+
+
 def _yaml(settings: Any, name: str) -> dict[str, Any]:
     import yaml
 
@@ -128,7 +164,11 @@ def register(container: Any, settings: Any) -> None:
     )
     container.provide(
         "guarded_reasoning",
-        lambda c: GuardedReasoning([RulesReasoning()], c.get("agent_config").get("injection_patterns", [])),
+        lambda c: GuardedReasoning(
+            _reasoning_chain(c.get("agent_config").get("reasoning", {}) or {}, settings),
+            c.get("agent_config").get("injection_patterns", []),
+            breaker=(c.get("agent_config").get("reasoning", {}) or {}).get("breaker"),
+        ),
     )
     container.provide(
         "action_executor", lambda c: ActionExecutor(c.get("uow_factory"), c.get("decision_clock"))

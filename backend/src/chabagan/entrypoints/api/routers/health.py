@@ -44,7 +44,18 @@ def system_status(request: Request) -> dict[str, Any]:
         "kill_switch": bool(autonomy.get("kill_switch", False)),
         "autonomy_default": autonomy.get("default"),
         "worker_heartbeat_age_s": None,  # not measured yet: the worker writes no heartbeat
+        "ai": _ai_status(container),
     }
+
+
+def _ai_status(container: Any) -> dict[str, Any] | None:
+    """The reasoning chain (Gemini Live -> rules): breakers, last answer and its model, recent fallbacks."""
+    guarded = _get(container, "guarded_reasoning")
+    status = getattr(guarded, "status", None)
+    try:
+        return status() if callable(status) else None
+    except Exception as err:  # status must stay readable whatever is broken
+        return {"state": "unknown", "error": str(err)}
 
 
 def _decision_flags(request: Request) -> dict[str, Any]:
