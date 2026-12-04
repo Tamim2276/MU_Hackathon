@@ -17,13 +17,13 @@ export function progressPct(run: Run): number {
 export function RunsTable({ runs }: { runs: Run[] }) {
   if (runs.length === 0)
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-600">
         No runs yet. Replay a scenario above.
       </p>
     );
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-xs text-slate-500 uppercase">
+      <thead className="label-caps text-left">
         <tr>
           <th className="py-1">Run</th>
           <th>Scenario</th>
@@ -38,7 +38,7 @@ export function RunsTable({ runs }: { runs: Run[] }) {
         {runs.map((run) => {
           const pct = progressPct(run);
           return (
-            <tr key={run.id} className="border-t border-slate-100">
+            <tr key={run.id} className="border-t border-slate-200">
               <td className="py-1 font-mono">{run.id}</td>
               <td>{run.scenario}</td>
               <td>{run.reading}</td>

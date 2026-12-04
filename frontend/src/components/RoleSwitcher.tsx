@@ -7,10 +7,10 @@ export function RoleSwitcher() {
   const { role, setRole } = useRole();
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-slate-300">Acting as</span>
+      <span className="text-slate-200">Acting as</span>
       <select
         aria-label="Role"
-        className="rounded bg-slate-800 px-2 py-1 text-white"
+        className="border-slate-300 bg-white font-medium text-slate-900"
         value={role}
         onChange={(e) => {
           if (isRoleId(e.target.value)) setRole(e.target.value);

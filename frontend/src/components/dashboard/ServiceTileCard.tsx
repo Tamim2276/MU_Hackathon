@@ -5,16 +5,28 @@ function Stat({
   label,
   value,
   hint,
+  alarm,
 }: {
   label: string;
   value: string;
   hint?: string;
+  alarm?: boolean;
 }) {
   return (
     <div>
-      <div className="text-xs text-slate-500 uppercase">{label}</div>
-      <div className="text-xl font-semibold">{value}</div>
-      {hint && <div className="text-xs text-slate-500">{hint}</div>}
+      <div className="label-caps">{label}</div>
+      <div
+        className={`text-2xl font-semibold ${alarm ? "text-red-700" : "text-slate-900"}`}
+      >
+        {value}
+      </div>
+      {hint && (
+        <span
+          className={`mt-1 inline-block rounded px-1.5 text-xs font-semibold ${alarm ? "bg-red-700 text-white" : "bg-slate-100 text-slate-700"}`}
+        >
+          {hint}
+        </span>
+      )}
     </div>
   );
 }
@@ -26,11 +38,11 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
   return (
     <section
       aria-label={`Service ${tile.service}`}
-      className={`rounded-lg border bg-white p-4 shadow-sm ${fired ? "border-red-400" : "border-slate-200"}`}
+      className={`card ${fired ? "border-red-600 ring-2 ring-red-600" : ""}`}
     >
       <header className="mb-3 flex items-baseline justify-between">
         <h2 className="text-lg font-semibold">{tile.service}</h2>
-        <span className="text-xs text-slate-500">
+        <span className="font-mono text-xs text-slate-600">
           {tile.run_id ?? "no run"}
         </span>
       </header>
@@ -47,11 +59,13 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
         <Stat
           label="User-visible errors"
           value={pct(tile.user_visible_error_rate)}
+          alarm={Boolean(fired)}
         />
         <Stat
           label={`Burn ${tile.burn.short.window} / ${tile.burn.long.window}`}
           value={`${burn(tile.burn.short.value)} / ${burn(tile.burn.long.value)}`}
           hint={fired ? `tier ${fired} fired` : "no tier fired"}
+          alarm={Boolean(fired)}
         />
         <Stat
           label="Error budget left"
@@ -60,21 +74,23 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
       </div>
 
       <table className="mt-4 w-full text-sm">
-        <caption className="text-left text-xs text-slate-500 uppercase">
+        <caption className="label-caps pb-1 text-left">
           Excluded from the SLI, per rule
         </caption>
         <tbody>
           {rules.length === 0 && (
             <tr>
-              <td className="py-1 text-slate-500">
+              <td className="py-1 text-slate-600">
                 no exclusion rules reported
               </td>
             </tr>
           )}
           {rules.map(([rule, removed]) => (
-            <tr key={rule} className="border-t border-slate-100">
-              <td className="py-1 font-mono">{rule}</td>
-              <td className="py-1 text-right">{count(removed)} requests</td>
+            <tr key={rule} className="border-t border-slate-200">
+              <td className="py-1.5 font-mono text-slate-800">{rule}</td>
+              <td className="py-1.5 text-right font-medium">
+                {count(removed)} requests
+              </td>
             </tr>
           ))}
         </tbody>
