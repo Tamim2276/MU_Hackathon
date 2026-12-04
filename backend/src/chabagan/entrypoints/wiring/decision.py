@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
+from chabagan.adapters.reasoning.rules import RulesReasoning
+from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
@@ -43,8 +45,16 @@ def _yaml(settings: Any, name: str) -> dict[str, Any]:
     return yaml.safe_load((settings.config_path / name).read_text()) or {}
 
 
+def _clock(c: Any) -> Any:
+    """Yeaser's scenario clock when it is registered (replays get scenario time), else the wall clock."""
+    try:
+        return c.get("clock")
+    except KeyError:
+        return WallClock()
+
+
 def register(container: Any, settings: Any) -> None:
-    container.provide("decision_clock", lambda c: WallClock())
+    container.provide("decision_clock", _clock)
     container.provide("uow_factory", lambda c: _uow_factory(settings))
     container.provide(
         "incident_service", lambda c: IncidentService(c.get("uow_factory"), c.get("decision_clock"))
@@ -62,4 +72,8 @@ def register(container: Any, settings: Any) -> None:
                 c.get("agent_config").get("approvals", {}).get("timeout_minutes", 10)
             ),
         ),
+    )
+    container.provide(
+        "guarded_reasoning",
+        lambda c: GuardedReasoning([RulesReasoning()], c.get("agent_config").get("injection_patterns", [])),
     )
