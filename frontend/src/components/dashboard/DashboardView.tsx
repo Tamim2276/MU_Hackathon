@@ -8,6 +8,13 @@ import { ServiceTileCard } from "./ServiceTileCard";
 
 const UNKNOWN = "unknown";
 
+/** SEV-1 with open incidents is solid red; other open severities amber; zero stays neutral. */
+function sevChip(sev: string, n: number): string {
+  if (n > 0 && sev === "SEV-1") return "border-red-700 bg-red-700 text-white";
+  if (n > 0) return "border-amber-600 bg-amber-100 text-slate-900";
+  return "border-slate-300 bg-white text-slate-700";
+}
+
 function known<T>(value: T | null, show: (v: T) => string): string {
   return value === null ? UNKNOWN : show(value);
 }
@@ -40,17 +47,12 @@ function PlatformPanel({ platform }: { platform: PlatformTiles }) {
     ],
   ];
   return (
-    <section
-      aria-label="Platform health"
-      className="rounded-lg border border-slate-200 bg-white p-4"
-    >
-      <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">
-        Platform health
-      </h2>
+    <section aria-label="Platform health" className="card">
+      <h2 className="label-caps mb-2">Platform health</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-slate-500">{k}</dt>
+            <dt className="text-slate-600">{k}</dt>
             <dd>{v}</dd>
           </div>
         ))}
@@ -65,7 +67,7 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
     <div className="space-y-4">
       <div className="flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-slate-600">
           updated {toBst(data.generated_at)} · refreshes every 2 s
         </span>
       </div>
@@ -75,7 +77,7 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
           <Link
             key={sev}
             href={`/incidents?severity=${sev}`}
-            className={`rounded border px-3 py-2 text-sm ${n > 0 && sev === "SEV-1" ? "border-red-400 bg-red-50" : "border-slate-200 bg-white"}`}
+            className={`rounded-md border px-3 py-2 text-sm ${sevChip(sev, n)}`}
           >
             <span className="font-semibold">{n}</span> {sev}
           </Link>
@@ -104,28 +106,23 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <PlatformPanel platform={data.platform} />
-        <section
-          aria-label="Alerts"
-          className="rounded-lg border border-slate-200 bg-white p-4"
-        >
-          <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">
-            Alerts ({firing.length} firing)
-          </h2>
+        <section aria-label="Alerts" className="card">
+          <h2 className="label-caps mb-2">Alerts ({firing.length} firing)</h2>
           {data.alerts.length === 0 ? (
-            <p className="text-sm text-slate-500">no alert data yet</p>
+            <p className="text-sm text-slate-600">no alert data yet</p>
           ) : (
             <ul className="text-sm">
               {data.alerts.map((a) => (
                 <li
                   key={a.name}
-                  className="flex justify-between border-t border-slate-100 py-1"
+                  className="flex justify-between border-t border-slate-200 py-1"
                 >
                   <span className="font-mono">{a.name}</span>
                   <span
                     className={
                       a.state === "firing"
                         ? "font-semibold text-red-700"
-                        : "text-slate-500"
+                        : "text-slate-600"
                     }
                   >
                     {a.state}{" "}

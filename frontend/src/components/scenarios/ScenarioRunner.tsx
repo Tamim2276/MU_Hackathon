@@ -46,12 +46,12 @@ export function ScenarioRunner() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Scenarios</h1>
 
-      <div className="flex flex-wrap items-center gap-4 rounded border border-slate-200 bg-white p-3 text-sm">
+      <div className="card flex flex-wrap items-center gap-4 p-3 text-sm">
         <label className="flex items-center gap-2">
           Reading
           <select
             aria-label="Reading"
-            className="rounded border px-2 py-1"
+            className="w-full"
             value={reading}
             onChange={(e) =>
               setReading(e.target.value === "part1" ? "part1" : "corrected")
@@ -65,7 +65,7 @@ export function ScenarioRunner() {
           Speed
           <select
             aria-label="Speed"
-            className="rounded border px-2 py-1"
+            className="w-full"
             value={speed}
             onChange={(e) => setSpeed(Number(e.target.value))}
           >
@@ -92,7 +92,7 @@ export function ScenarioRunner() {
       )}
 
       {scenarios.isPending && (
-        <p className="text-slate-500">Loading scenarios…</p>
+        <p className="text-slate-600">Loading scenarios…</p>
       )}
       {scenarios.error && (
         <p role="alert">Could not load scenarios: {scenarios.error.message}</p>
@@ -103,19 +103,17 @@ export function ScenarioRunner() {
           if (items.length === 0) return null;
           return (
             <section key={g.kind} aria-label={g.title}>
-              <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">
-                {g.title}
-              </h2>
+              <h2 className="label-caps mb-2">{g.title}</h2>
               <ul className="grid gap-2 md:grid-cols-2">
                 {items.map((s) => (
                   <li
                     key={s.id}
-                    className="flex items-center justify-between rounded border bg-white px-3 py-2"
+                    className="card flex items-center justify-between px-3 py-2"
                   >
                     <span>
                       <span className="font-mono font-semibold">{s.id}</span>{" "}
                       {s.title}
-                      <span className="ml-2 text-xs text-slate-500">
+                      <span className="ml-2 text-xs text-slate-600">
                         {s.requirements.join(" ")}
                       </span>
                     </span>
@@ -127,7 +125,7 @@ export function ScenarioRunner() {
                       }
                       aria-label={`Replay ${s.id}`}
                       onClick={() => replay(s)}
-                      className="rounded bg-emerald-600 px-3 py-1 text-white disabled:bg-slate-300"
+                      className="btn-primary"
                     >
                       Replay
                     </button>
@@ -139,9 +137,7 @@ export function ScenarioRunner() {
         })}
 
       <section aria-label="Runs">
-        <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">
-          Runs
-        </h2>
+        <h2 className="label-caps mb-2">Runs</h2>
         {runs.data && <RunsTable runs={runs.data} />}
         {runs.error && (
           <p role="alert">Could not load runs: {runs.error.message}</p>

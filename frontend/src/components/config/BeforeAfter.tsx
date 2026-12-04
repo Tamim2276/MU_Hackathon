@@ -36,7 +36,7 @@ export function BeforeAfter({
   ];
   return (
     <table aria-label="Before and after" className="w-full text-sm">
-      <thead className="text-left text-xs text-slate-500 uppercase">
+      <thead className="label-caps text-left">
         <tr>
           <th className="py-1">Run {after.run_id}</th>
           <th>Before</th>
@@ -45,7 +45,7 @@ export function BeforeAfter({
       </thead>
       <tbody>
         {rows.map(([label, b, a]) => (
-          <tr key={label} className="border-t border-slate-100">
+          <tr key={label} className="border-t border-slate-200">
             <td className="py-1">{label}</td>
             <td>{b}</td>
             <td className={a !== b ? "font-semibold text-emerald-700" : ""}>

@@ -86,7 +86,7 @@ export function ToastProvider({
               <button
                 type="button"
                 aria-label="Dismiss"
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-600 hover:text-slate-900"
                 onClick={() => dismiss(t.id)}
               >
                 ×

@@ -76,7 +76,7 @@ function Editor({ config }: { config: SloConfigView }) {
     <div className="space-y-6">
       <div className="flex items-baseline justify-between">
         <h1 className="text-2xl font-semibold">SLO configuration</h1>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-slate-600">
           config version {config.config_version}
         </span>
       </div>
@@ -88,14 +88,14 @@ function Editor({ config }: { config: SloConfigView }) {
 
       <fieldset
         disabled={!allowed || busy}
-        className="grid gap-4 rounded border bg-white p-4 md:grid-cols-2"
+        className="grid gap-4 card md:grid-cols-2"
       >
         <legend className="px-1 text-sm font-semibold">{SERVICE}</legend>
         <label className="flex flex-col text-sm">
           Objective (%)
           <input
             aria-label="Objective (%)"
-            className="rounded border px-2 py-1"
+            className="w-full"
             inputMode="decimal"
             value={form.objectivePct}
             onChange={(e) => set({ objectivePct: e.target.value })}
@@ -105,7 +105,7 @@ function Editor({ config }: { config: SloConfigView }) {
           Window (days)
           <input
             aria-label="Window (days)"
-            className="rounded border px-2 py-1"
+            className="w-full"
             inputMode="numeric"
             value={form.windowDays}
             onChange={(e) => set({ windowDays: e.target.value })}
@@ -115,7 +115,7 @@ function Editor({ config }: { config: SloConfigView }) {
           Long-window assumption (5-minute fixtures)
           <select
             aria-label="Long-window assumption"
-            className="rounded border px-2 py-1"
+            className="w-full"
             value={form.assumption}
             onChange={(e) => {
               const v = ASSUMPTIONS.find((a) => a.value === e.target.value);
@@ -156,7 +156,7 @@ function Editor({ config }: { config: SloConfigView }) {
           Recompute on stored data of run
           <select
             aria-label="Run to recompute"
-            className="rounded border px-2 py-1"
+            className="w-full"
             value={runId}
             onChange={(e) => setRunId(e.target.value)}
           >
@@ -172,7 +172,7 @@ function Editor({ config }: { config: SloConfigView }) {
           Reason (stored with the new version)
           <input
             aria-label="Reason"
-            className="rounded border px-2 py-1"
+            className="w-full"
             value={form.reason}
             onChange={(e) => set({ reason: e.target.value })}
           />
@@ -181,7 +181,7 @@ function Editor({ config }: { config: SloConfigView }) {
           <button
             type="button"
             onClick={save}
-            className="rounded bg-emerald-600 px-4 py-2 text-white disabled:bg-slate-300"
+            className="btn-primary px-4 py-2"
           >
             {busy ? "Saving…" : "Save and recompute"}
           </button>
@@ -200,23 +200,17 @@ function Editor({ config }: { config: SloConfigView }) {
       )}
 
       {result && (
-        <section
-          aria-label="Recompute result"
-          className="rounded border bg-white p-4"
-        >
+        <section aria-label="Recompute result" className="card">
           <BeforeAfter before={result.before} after={result.after} />
         </section>
       )}
 
-      <section
-        aria-label="Burn-rate ladder"
-        className="rounded border bg-white p-4"
-      >
-        <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">
+      <section aria-label="Burn-rate ladder" className="card">
+        <h2 className="label-caps mb-2">
           Burn-rate ladder (both windows must burn)
         </h2>
         <table className="w-full text-sm">
-          <thead className="text-left text-xs text-slate-500 uppercase">
+          <thead className="label-caps text-left">
             <tr>
               <th>Tier</th>
               <th>Long</th>
@@ -227,7 +221,7 @@ function Editor({ config }: { config: SloConfigView }) {
           </thead>
           <tbody>
             {config.burn_rate_ladder.map((t) => (
-              <tr key={t.tier} className="border-t border-slate-100">
+              <tr key={t.tier} className="border-t border-slate-200">
                 <td className="py-1">{t.tier}</td>
                 <td>{t.long}</td>
                 <td>{t.short}</td>
@@ -245,7 +239,7 @@ function Editor({ config }: { config: SloConfigView }) {
 export function SloConfigEditor() {
   const config = useApiGet<SloConfigView>("/slo");
   if (config.isPending)
-    return <p className="text-slate-500">Loading configuration…</p>;
+    return <p className="text-slate-600">Loading configuration…</p>;
   if (config.error)
     return (
       <p role="alert">
