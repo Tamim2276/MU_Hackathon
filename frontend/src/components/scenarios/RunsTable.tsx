@@ -38,7 +38,7 @@ export function RunsTable({ runs }: { runs: Run[] }) {
         {runs.map((run) => {
           const pct = progressPct(run);
           return (
-            <tr key={run.id} className="border-t border-slate-200">
+            <tr key={run.id} className="row-hover border-t border-slate-200">
               <td className="py-1 font-mono">{run.id}</td>
               <td>{run.scenario}</td>
               <td>{run.reading}</td>

@@ -4,6 +4,8 @@ import type { DashboardSummary, PlatformTiles } from "@/api/types";
 import { count } from "@/lib/format";
 import { toBst } from "@/lib/time";
 
+import { StatusBadge, type Tone } from "@/components/StatusBadge";
+
 import { ServiceTileCard } from "./ServiceTileCard";
 
 const UNKNOWN = "unknown";
@@ -21,39 +23,62 @@ function known<T>(value: T | null, show: (v: T) => string): string {
 
 function PlatformPanel({ platform }: { platform: PlatformTiles }) {
   const { worker, outbox, actions, api } = platform;
-  const rows: [string, string][] = [
-    [
-      "Worker",
-      worker.healthy === null
-        ? UNKNOWN
-        : `${worker.healthy ? "healthy" : "STALLED"}${worker.heartbeat_age_s === null ? "" : ` · heartbeat ${worker.heartbeat_age_s}s ago`}`,
-    ],
-    [
-      "Action queue",
-      known(outbox.depth, (d) => `${d} queued`) +
+  const rows: { k: string; tone: Tone; text: string }[] = [
+    {
+      k: "Worker",
+      tone: worker.healthy === null ? "unknown" : worker.healthy ? "ok" : "bad",
+      text:
+        worker.healthy === null
+          ? UNKNOWN
+          : `${worker.healthy ? "healthy" : "STALLED"}${worker.heartbeat_age_s === null ? "" : ` · heartbeat ${worker.heartbeat_age_s}s ago`}`,
+    },
+    {
+      k: "Action queue",
+      tone:
+        outbox.depth === null
+          ? "unknown"
+          : (outbox.oldest_age_s ?? 0) > 60
+            ? "warn"
+            : "ok",
+      text:
+        known(outbox.depth, (d) => `${d} queued`) +
         (outbox.oldest_age_s ? ` · oldest ${outbox.oldest_age_s}s` : ""),
-    ],
-    [
-      "Actions",
-      actions.succeeded === null
-        ? UNKNOWN
-        : `${count(actions.succeeded)} ok · ${count(actions.failed)} failed`,
-    ],
-    [
-      "Platform API",
-      api.request_rate_per_s === null
-        ? UNKNOWN
-        : `${api.request_rate_per_s}/s · p95 ${known(api.p95_ms, (v) => `${v} ms`)}`,
-    ],
+    },
+    {
+      k: "Actions",
+      tone:
+        actions.succeeded === null
+          ? "unknown"
+          : (actions.failed ?? 0) > 0
+            ? "warn"
+            : "ok",
+      text:
+        actions.succeeded === null
+          ? UNKNOWN
+          : `${count(actions.succeeded)} ok · ${count(actions.failed)} failed`,
+    },
+    {
+      k: "Platform API",
+      tone: api.request_rate_per_s === null ? "unknown" : "info",
+      text:
+        api.request_rate_per_s === null
+          ? UNKNOWN
+          : `${api.request_rate_per_s}/s · p95 ${known(api.p95_ms, (v) => `${v} ms`)}`,
+    },
   ];
   return (
     <section aria-label="Platform health" className="card">
-      <h2 className="label-caps mb-2">Platform health</h2>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        {rows.map(([k, v]) => (
-          <div key={k} className="contents">
-            <dt className="text-slate-600">{k}</dt>
-            <dd>{v}</dd>
+      <h2 className="label-caps mb-3">Platform health</h2>
+      <dl className="divide-y divide-slate-200 text-sm">
+        {rows.map((r) => (
+          <div
+            key={r.k}
+            className="row-hover -mx-2 flex items-center justify-between rounded px-2 py-2"
+          >
+            <dt className="text-slate-700">{r.k}</dt>
+            <dd>
+              <StatusBadge tone={r.tone}>{r.text}</StatusBadge>
+            </dd>
           </div>
         ))}
       </dl>
@@ -77,7 +102,7 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
           <Link
             key={sev}
             href={`/incidents?severity=${sev}`}
-            className={`rounded-md border px-3 py-2 text-sm ${sevChip(sev, n)}`}
+            className={`rounded-md border px-4 py-2 text-sm font-medium shadow-sm transition-shadow duration-150 hover:shadow-md ${sevChip(sev, n)}`}
           >
             <span className="font-semibold">{n}</span> {sev}
           </Link>

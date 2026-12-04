@@ -86,7 +86,7 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
             </tr>
           )}
           {rules.map(([rule, removed]) => (
-            <tr key={rule} className="border-t border-slate-200">
+            <tr key={rule} className="row-hover border-t border-slate-200">
               <td className="py-1.5 font-mono text-slate-800">{rule}</td>
               <td className="py-1.5 text-right font-medium">
                 {count(removed)} requests

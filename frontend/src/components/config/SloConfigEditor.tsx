@@ -221,7 +221,7 @@ function Editor({ config }: { config: SloConfigView }) {
           </thead>
           <tbody>
             {config.burn_rate_ladder.map((t) => (
-              <tr key={t.tier} className="border-t border-slate-200">
+              <tr key={t.tier} className="row-hover border-t border-slate-200">
                 <td className="py-1">{t.tier}</td>
                 <td>{t.long}</td>
                 <td>{t.short}</td>
