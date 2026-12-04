@@ -127,6 +127,10 @@ def _claims(cands: list[Candidate], obs: Observed) -> list[Claim]:
     for (obj, _), members in groups.items():
         members.sort(key=lambda c: c.change_ref)
         signals = {s: _signal_status(s, c, obs) for c in members for s in c.expected_signals}
+        herring = _red_herrings(members, signals)
+        if herring:  # one commit, two fields: only the field whose own signal moved is the cause
+            members = [c for c in members if c not in herring]
+            signals = {s: v for s, v in signals.items() if any(s in c.expected_signals for c in members)}
         matched = [c for c in members if c.mode_consistent and (c.harmful_direction or _from_invalid(c))]
         if not matched:
             strength = 0
@@ -139,6 +143,11 @@ def _claims(cands: list[Candidate], obs: Observed) -> list[Claim]:
         first = members[0]
         timing = _timing(first, obs.onset)
         notes = [n for c in members for n in c.notes]
+        notes += [
+            f"{h.field} {h.previous}->{h.current} ({h.change_ref}) is a red herring: "
+            f"{', '.join(h.expected_signals)} did not move, while the other field's signal did"
+            for h in herring
+        ]
         if timing == "after_onset_unsynced":
             notes.append(
                 f"recorded time {first.effective_at.isoformat()} is after the onset {obs.onset.isoformat()}, "
@@ -168,6 +177,18 @@ def _claims(cands: list[Candidate], obs: Observed) -> list[Claim]:
             )
         )
     return claims
+
+
+def _red_herrings(members: list[Candidate], signals: dict[str, str]) -> list[Candidate]:
+    def seen(c: Candidate) -> bool:
+        return any(signals.get(s) == "seen" for s in c.expected_signals)
+
+    def absent(c: Candidate) -> bool:
+        return bool(c.expected_signals) and all(signals.get(s) == "absent" for s in c.expected_signals)
+
+    if not any(seen(c) for c in members):
+        return []
+    return [c for c in members if absent(c)]
 
 
 def _from_invalid(c: Candidate) -> bool:

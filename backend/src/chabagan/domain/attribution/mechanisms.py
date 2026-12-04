@@ -212,8 +212,8 @@ def find(field: str | None, object_kind: str | None) -> Mechanism | None:
 def harmful(mechanism: Mechanism, previous: str | None, current: str | None) -> bool:
     """Did the change move in the direction the mechanism says causes harm?"""
     moved = direction(previous, current)
-    if mechanism.direction == "any":
-        return moved != "same"
+    if mechanism.direction == "any":  # a patch with its values unrecorded still changed something
+        return moved != "same" or (previous is None and current is None)
     if mechanism.direction == "changed":
         return moved in ("changed", "up", "down")
     return moved == mechanism.direction

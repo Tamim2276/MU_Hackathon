@@ -7,7 +7,7 @@ narrative, never change which object is the cause. Untrusted text (logs, commit 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -30,18 +30,41 @@ from chabagan.application.ports.telemetry import (
     RunRepository,
     TraceQuery,
 )
+from chabagan.application.usecases.analysis.query_budget import QueryBudget
 from chabagan.domain.attribution.attribution import Attribution, downgrade, failed_remediation, subject_of
 from chabagan.domain.attribution.candidates import search
+from chabagan.domain.attribution.change_review import (
+    alert_storm,
+    as_dict,
+    discriminator,
+    review,
+    saturated_dependency,
+)
+from chabagan.domain.attribution.counter_evidence import CounterEvidence, attribution_counters
 from chabagan.domain.attribution.evidence import link_evidence
 from chabagan.domain.attribution.failure_modes import MESH_FLAGS, failure_signature, from_log, from_span
+from chabagan.domain.attribution.joins import correlate, with_joins
 from chabagan.domain.attribution.mechanisms import normalise_field, plan_mechanism
+from chabagan.domain.attribution.part_two import (
+    cause_removed,
+    counter_mode,
+    declined_reason,
+    latency_cause,
+    mesh_unchanged,
+    request_path,
+    scoped,
+    storm_note,
+    waypoint_radius,
+    with_counter_gaps,
+    with_review,
+)
 from chabagan.domain.attribution.ranking import decide, observed_from
 from chabagan.domain.shared.errors import NotFound
 from chabagan.domain.shared.serial import jsonable
 from chabagan.domain.telemetry.context import stat_exported
 from chabagan.domain.telemetry.models import LogLine, Span
 
-PART_TWO_KINDS = ("advanced", "agentic")
+PART_TWO_KINDS = ("advanced", "variant", "agentic")
 ALL_HISTORY = datetime(1970, 1, 1, tzinfo=UTC)  # Part I: every revision in the file is searched
 
 
@@ -61,7 +84,13 @@ class AttributeCause:
         value_rules: Mapping[str, Mapping[str, float]] | None = None,
         lookback_hours: float = 72.0,
         detections: DetectionStore | None = None,
+        max_queries: int | Callable[[], int] = 50,
+        telemetry: Any | None = None,
     ) -> None:
+        self.max_queries = max_queries  # analysis.max_queries_per_cycle (14C-3)
+        self.telemetry = telemetry
+        self.queries_total = 0
+        self.last_budget: QueryBudget | None = None
         self.metrics, self.logs, self.traces, self.changes = metrics, logs, traces, changes
         self.runs, self.context, self.clock = runs, context, clock
         self.reasoning, self.incidents, self.store = reasoning, incidents, store
@@ -105,17 +134,35 @@ class AttributeCause:
         start = run.window_start
         queries: list[str] = []
 
-        span_res = self.traces.spans(run_id, start, as_of)
-        log_res = self.logs.logs(run_id, start, as_of)
-        metric_res = self.metrics.window_metrics(run_id)
-        req_res = self.metrics.requests(run_id, start, as_of)
+        limit = self.max_queries() if callable(self.max_queries) else self.max_queries
+        budget = QueryBudget(limit, self.telemetry, run.scenario)
+        self.last_budget = budget
+        span_res = budget.run("trace spans", lambda: self.traces.spans(run_id, start, as_of))
+        log_res = budget.run("log lines", lambda: self.logs.logs(run_id, start, as_of))
+        metric_res = budget.run("window metrics", lambda: self.metrics.window_metrics(run_id))
+        req_res = budget.run("request rows", lambda: self.metrics.requests(run_id, start, as_of))
         since = None if run.kind not in PART_TWO_KINDS else as_of - self.lookback
-        change_res = self.changes.changes(run_id, since or ALL_HISTORY, as_of)
+        change_res = budget.run(
+            "change events", lambda: self.changes.changes(run_id, since or ALL_HISTORY, as_of)
+        )
         for r in (span_res, log_res, metric_res, req_res, change_res):
             queries.append(r.query)
         spans: list[Span] = list(span_res.items)
         logs: list[LogLine] = list(log_res.items)
         metrics = [m for m in metric_res.items if m.window_end <= as_of]
+        counters: CounterEvidence | None = None
+        if run.kind in PART_TWO_KINDS:  # R10: 72 h counters are the metric evidence of a Part II run
+            series = []
+            for name in attribution_counters():
+                res = budget.run(
+                    f"counters {name}", lambda n=name: self.metrics.counters(run_id, n, None, start, as_of)
+                )
+                series += list(res.items)
+                queries.append(res.query)
+            counters = CounterEvidence(series, as_of)
+            metrics = metrics + counters.samples(run_id)
+        self.queries_total += budget.used
+        detection = self._detection(incident_id)
         ctx = self.runs.context(run_id)
         mesh = self.context.mesh(run_id)
 
@@ -133,6 +180,9 @@ class AttributeCause:
         )
         failed = [r for r in req_res.items if r.failed and r.service == service]
         subset_errors = {"canary": sum(1 for r in failed if r.is_canary)}
+        path = _request_path(service, spans, counters)
+        dependency = saturated_dependency(logs, sorted({*sig.failing_services, *sig.upstreams}))
+        onset = min((r.ts for r in failed), default=None) or (counters.onset() if counters else None)
         obs = observed_from(
             [(m.name, m.value) for m in metrics],
             {k: v for k, v in subset_errors.items() if v},
@@ -142,8 +192,9 @@ class AttributeCause:
                 "span": len(spans),
                 "change": len(change_res.items),
             },
-            onset=min((r.ts for r in failed), default=start),
+            onset=onset or start,
             exported=lambda name: stat_exported(ctx, name),
+            dependency=dependency[0] if dependency else None,
             context_notes=tuple(self._context_notes(ctx)),
         )
         decision = decide(found, sig, obs)
@@ -157,6 +208,20 @@ class AttributeCause:
             self.value_rules,
             [(x.ref, x.message) for x in logs],
         )
+        ranked = review(change_res.items, decision, counters, service, path, as_of) if counters else []
+        decision = with_review(decision, ranked, discriminator(ranked, counters, service), dependency, path)
+        kind_of = detection[0] if detection else None
+        latency = latency_cause(decision, ranked, change_res.items, kind_of, counters, onset)
+        if latency is not decision:  # the review re-runs so the new cause ranks first
+            decision = latency
+            ranked = review(change_res.items, decision, counters, service, path, as_of)
+        radius = waypoint_radius(counters)
+        if radius:
+            decision = replace(decision, notes=[*decision.notes, radius])
+        decision = mesh_unchanged(decision, ranked, change_res.items, path)
+        decision = cause_removed(decision, change_res.items, counters)
+        decision = scoped(decision, *(detection or (None, None)))
+        storm = alert_storm(logs)
         evidence = link_evidence(
             decision,
             sig,
@@ -166,6 +231,13 @@ class AttributeCause:
             changes=change_res.items,
             edge_service=service,
         )
+        correlation = correlate(logs, spans)  # R9: joins, orphan CLIENT spans, failed joins as gaps
+        evidence = with_joins(evidence, correlation, decision.claim.object if decision.claim else service)
+        evidence = with_counter_gaps(evidence, decision, ranked, counters, onset)
+        decision = replace(decision, reason=declined_reason(decision, evidence.missing, counters))
+        mode = sig.mode.code
+        if mode == "UNKNOWN" and counters:
+            mode = counter_mode(counters) or mode
 
         # AI calls 2-4: intent of the claimed change, caller/callee, narrative (rules decide; these explain)
         intent, intent_answer = self._intent(run_id, decision, as_of, ctx)
@@ -174,7 +246,7 @@ class AttributeCause:
         claim = decision.claim or (decision.alternatives[0] if decision.alternatives else None)
         facts = {
             "service": service,
-            "failure_mode": sig.mode.code,
+            "failure_mode": mode,
             "decision": decision.status,
             "cause": f"{kind}/{name}" if kind else None,
             "change_ref": "/".join(claim.change_refs) if claim else None,
@@ -197,7 +269,7 @@ class AttributeCause:
             changes=field_changes,
             change_ref=claim.change_refs[0] if claim else None,
             change_refs=list(claim.change_refs) if claim else [],
-            failure_mode=sig.mode.code,
+            failure_mode=mode,
             mechanism=", ".join(claim.mechanisms) if claim and claim.mechanisms else None,
             support=decision.support,
             evidence=evidence.items,
@@ -220,7 +292,10 @@ class AttributeCause:
                 }
                 for c in decision.alternatives
             ],
-            notes=list(decision.notes) + [q for q in queries if q],
+            notes=list(decision.notes)
+            + [q for q in queries if q]
+            + [budget.line(), "correlation: " + correlation.summary()]
+            + ([storm_note(storm)] if storm else []),
             injections=sorted({ref for a in answers for ref in a.injections}),
             as_of=as_of,
             service=service,
@@ -234,7 +309,23 @@ class AttributeCause:
                 service,
                 evidence.missing,
             ),
+            ranking=[as_dict(r) for r in ranked],
+            related_alerts=[
+                {
+                    "ref": x.ref,
+                    "service": x.service,
+                    "at": x.ts.isoformat(),
+                    "alert": x.attributes.get("alertname"),
+                }
+                for x in storm
+            ],
         )
+
+    def _detection(self, incident_id: str) -> tuple[str, str | None] | None:
+        if self.detections is None:
+            return None
+        rec = next((r for r in self.detections.list() if r.incident_id == incident_id), None)
+        return (rec.kind, rec.subject) if rec else None
 
     # ------------------------------------------------------------------------------------------------------
 
@@ -355,3 +446,7 @@ def _plan_request(
         ],
         "missing": [] if corrective else list(missing),
     }
+
+
+def _request_path(service: str, spans: list[Span], counters: CounterEvidence | None) -> list[str]:
+    return request_path(service, [(s.service, s.kind, from_span(s).upstream) for s in spans], counters)

@@ -3,7 +3,8 @@
 Names other owners may `get()` (never register them again):
   settings, slo_config, db_engine (SQL mode only), telemetry_store, metrics_query, log_query, trace_query,
   change_query, run_repository, platform_context, clock, fixtures, replay, tail, world_state_fallback,
-  config_versions, slo_config_source, indicator_evaluator, snapshots, indicators, detections, detector,
+  config_versions, slo_config_source, request_evaluator, counter_evaluator, indicator_evaluator, snapshots,
+  indicators, detections, detector,
   dashboard_data, attributions, attribute_cause, evidence_reader, impacts, assess_impact.
 Optional names this module reads if another owner registers them: world_state, incident_command, event_store.
 
@@ -37,6 +38,7 @@ from chabagan.application.usecases.analysis.detect import Detector, IndicatorSer
 from chabagan.application.usecases.analysis.evidence import EvidenceReader
 from chabagan.application.usecases.analysis.impact import AssessImpact
 from chabagan.application.usecases.analysis.observe import RequestPathEvaluator
+from chabagan.application.usecases.analysis.observe_counters import CounterPathEvaluator, PathByRunEvaluator
 from chabagan.application.usecases.analysis.replay import ReplayScenario
 from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
 from chabagan.application.usecases.analysis.tail import ExtendTail
@@ -96,6 +98,13 @@ def _sql(cls_name: str) -> Any:
     return factory
 
 
+def _optional_or_none(c: Any, name: str) -> Any:
+    try:
+        return c.get(name)
+    except KeyError:
+        return None
+
+
 def _optional(c: Any, name: str, fallback: str) -> Any:
     try:
         return c.get(name)
@@ -110,7 +119,8 @@ class _EventStorePublisher:
         self.store = store
 
     def publish(self, event: Any) -> None:
-        self.store.append("CONFIG-slo", [event], None)
+        stream = "CONFIG-slo" if str(event.event_type) == "config_changed" else event.record_id
+        self.store.append(stream, [event], None)
 
 
 def _publisher(c: Any) -> Any:
@@ -171,9 +181,26 @@ def register(container: Any, settings: Any) -> None:
         ),
     )
     container.provide(
-        "indicator_evaluator",
+        "request_evaluator",
         lambda c: RequestPathEvaluator(
+            c.get("metrics_query"),
+            c.get("run_repository"),
+            c.get("clock"),
+            c.get("slo_config_source"),
+            request_path_down=bool(getattr(c.get("settings"), "fault_request_path_down", False)),
+            events=_publisher(c),
+        ),
+    )
+    container.provide(
+        "counter_evaluator",
+        lambda c: CounterPathEvaluator(
             c.get("metrics_query"), c.get("run_repository"), c.get("clock"), c.get("slo_config_source")
+        ),
+    )
+    container.provide(  # requests path for Part I replays, counters path for advanced runs
+        "indicator_evaluator",
+        lambda c: PathByRunEvaluator(
+            c.get("request_evaluator"), c.get("counter_evaluator"), c.get("run_repository")
         ),
     )
     container.provide(
@@ -195,6 +222,7 @@ def register(container: Any, settings: Any) -> None:
             c.get("metrics_query"),
             c.get("platform_context"),
             c.get("slo_config_source"),
+            subjects=c.get("counter_evaluator").subjects,
         ),
     )
     container.provide("dashboard_data", _dashboard)
@@ -216,6 +244,8 @@ def register(container: Any, settings: Any) -> None:
             c.get("attributions"),
             value_rules=_value_rules(c),
             detections=c.get("detections"),
+            max_queries=lambda: c.get("slo_config_source").current()[1].max_queries_per_cycle,
+            telemetry=_optional_or_none(c, "self_telemetry"),
         ),
     )
     container.provide(

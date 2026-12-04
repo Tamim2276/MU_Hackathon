@@ -48,6 +48,8 @@ class Attribution:
     service: str | None = None
     mechanisms: list[str] = field(default_factory=list)  # catalogue ids of the claim (or top alternative)
     plan_request: dict[str, Any] = field(default_factory=dict)  # body for POST /incidents/{id}/plans
+    ranking: list[dict[str, Any]] = field(default_factory=list)  # R10: every change ranked or ruled out
+    related_alerts: list[dict[str, Any]] = field(default_factory=list)  # alerts grouped under this incident
 
     @property
     def target(self) -> str | None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-from chabagan.domain.telemetry.models import Principal
+from chabagan.domain.telemetry.models import ChangeEvent, Principal
 
 _SERVICE_ACCOUNT = re.compile(r"^system:serviceaccount:")
 # A "bot" token in the local part: ci-bot@…, renovate[bot]@…, deploy_bot, bot@…
@@ -28,3 +28,24 @@ def classify_principal(raw: str | None, known_humans: Iterable[str] = ()) -> Pri
     if _EMAIL.match(pid):
         return Principal(pid, "human")
     return Principal(pid, "unknown")
+
+
+def provenance(change: ChangeEvent) -> str:
+    """Who made a change, keeping author, merger, bot and tool apart (R10): never one blended "owner"."""
+    raw = change.raw if isinstance(change.raw, dict) else {}
+    parts: list[str] = []
+    a, m = change.author, change.merged_by
+    if a:
+        parts.append(f"author {a.id} ({a.kind})")
+    if m and (not a or m.id != a.id):
+        parts.append(f"merged by {m.id} ({m.kind})")
+    if change.squash:
+        parts.append("squash-merged: the merge commit hides the original commits")
+    if change.signed is False:
+        parts.append("unsigned commit: the author name is not verified")
+    agent = str(raw.get("user_agent") or "")
+    if agent:
+        parts.append(f"via {agent}")
+    if change.source == "k8s_audit" and not change.sha:
+        parts.append("applied to the cluster directly, no Git commit")
+    return "; ".join(parts) or "no principal recorded"

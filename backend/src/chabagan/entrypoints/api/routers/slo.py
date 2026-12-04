@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, Query
+import yaml
+from fastapi import APIRouter, Header, Query, Response
 
-from chabagan.domain.shared.errors import DomainError
+from chabagan.domain.shared.errors import DomainError, NotFound
 from chabagan.domain.shared.time import format_duration
+from chabagan.domain.slo.export import openslo, prometheus_rules
 from chabagan.entrypoints.api.schemas.analysis_common import ContainerDep, fail, jsonable
 from chabagan.entrypoints.api.schemas.slo import SloPatch
 
@@ -74,6 +76,24 @@ def patch_slo(
         fail(err)
     version, cfg = source.current()
     return {"version": v.id, "changed_by": v.actor, "reason": v.reason, "slo": slo_view(version, cfg)}
+
+
+@router.get("/slo/{service}/export")
+def export_slo(
+    service: str,
+    c: ContainerDep,
+    format: Annotated[Literal["openslo", "prometheus"], Query()] = "openslo",  # noqa: A002 - API field name
+) -> Response:
+    """OpenSLO v1 documents or Prometheus recording + multi-window burn alert rules, as YAML (R8)."""
+    _, cfgset = c.get("slo_config_source").current()
+    if service not in cfgset.services:
+        fail(NotFound("service", service))
+    cfg = cfgset.for_service(service)
+    if format == "openslo":
+        text = yaml.safe_dump_all(openslo(cfg), sort_keys=False)
+    else:
+        text = yaml.safe_dump(prometheus_rules(cfg), sort_keys=False)
+    return Response(text, media_type="application/yaml")
 
 
 @router.get("/config/versions")

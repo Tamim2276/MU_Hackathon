@@ -30,6 +30,12 @@ class WindowStats:
     kept: int
     errors: int
     covered: timedelta  # data actually available inside the window
+    requests: int | None = None  # timeslice SLIs: kept/errors count minutes; the guard counts requests
+
+    @property
+    def events(self) -> int:
+        """What the low-traffic guard counts: requests (timeslices) or kept events (occurrences)."""
+        return self.kept if self.requests is None else self.requests
 
     @property
     def error_rate(self) -> float | None:
@@ -77,17 +83,17 @@ class Budget:
 def burn_of(stats: WindowStats, allowed_error_rate: float, assumption: str) -> WindowBurn:
     rate = stats.error_rate
     if rate is None:
-        return WindowBurn(stats.window, None, None, None, stats.kept, stats.full, True)
+        return WindowBurn(stats.window, None, None, None, stats.events, stats.full, True)
     sustained = rate / allowed_error_rate
     window_s = stats.window.total_seconds()
     share = 1.0 if stats.full else min(1.0, stats.covered.total_seconds() / window_s)
     clean = sustained * share
     if stats.full:
-        return WindowBurn(stats.window, sustained, sustained, sustained, stats.kept, True, False)
+        return WindowBurn(stats.window, sustained, sustained, sustained, stats.events, True, False)
     if assumption == "require_data":
-        return WindowBurn(stats.window, None, sustained, clean, stats.kept, False, True)
+        return WindowBurn(stats.window, None, sustained, clean, stats.events, False, True)
     chosen = clean if assumption == "clean_prior" else sustained
-    return WindowBurn(stats.window, chosen, sustained, clean, stats.kept, False, False)
+    return WindowBurn(stats.window, chosen, sustained, clean, stats.events, False, False)
 
 
 def _r(x: float | None) -> str:

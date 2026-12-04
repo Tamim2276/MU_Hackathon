@@ -7,6 +7,7 @@ an `Excluded` entry with the reason. Matching is exact on normalised names; `fx-
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -23,7 +24,9 @@ from chabagan.domain.attribution.mechanisms import (
 )
 from chabagan.domain.telemetry.models import CHANGE_SOURCES, ChangeEvent
 
-MATCH_KINDS = ("exact_object", "subset_object", "service_field", "path_by_mechanism")
+MATCH_KINDS = ("exact_object", "subset_object", "service_field", "service_owned", "path_by_mechanism")
+APP_CONFIG_KINDS = ("FeatureFlag", "ConfigMap")
+READ_ONLY_VERBS = ("get", "list", "watch")
 
 
 @dataclass(frozen=True)
@@ -86,8 +89,34 @@ def _match(
     service = change.raw.get("service") if isinstance(change.raw, dict) else None
     if service and service in affected:
         return "service_field", str(service)
+    if (
+        change.object_kind in APP_CONFIG_KINDS
+    ):  # the upstream's own flag or config: `ledger.x` -> ledger-service
+        for svc in affected:
+            if re.match(rf"^{re.escape(service_base(svc))}[.\-_]", name):
+                return "service_owned", svc
     if mech and mech.path_level and sig.mode.code in mech.failure_modes:
         return "path_by_mechanism", f"{sig.mode.code} on the request path"
+    return None
+
+
+def service_base(service: str) -> str:
+    for suffix in ("-service", "-svc"):
+        if service.endswith(suffix):
+            return service[: -len(suffix)]
+    return service
+
+
+def _unusable(c: ChangeEvent) -> str | None:
+    """Not a change (a read) or unreadable (history rewritten): said, never silently skipped."""
+    raw = c.raw if isinstance(c.raw, dict) else {}
+    if c.source == "k8s_audit" and str(raw.get("verb", "")).lower() in READ_ONLY_VERBS:
+        return f"read-only audit event (verb {raw.get('verb')}): nothing was changed"
+    if c.object_kind is None and ("rewritten" in (c.path or "") or (c.sha or "").lower() == "unknown"):
+        return (
+            f"history of {c.repo or 'the repository'} rewritten at {c.at.isoformat()}: "
+            "the change cannot be read (a gap in the record)"
+        )
     return None
 
 
@@ -127,6 +156,10 @@ def search(
             continue
         if until and c.at > until:
             excluded.append(Excluded(c.ref, c.target, f"after the evaluation time {until.isoformat()}"))
+            continue
+        unusable = _unusable(c)
+        if unusable:
+            excluded.append(Excluded(c.ref, c.target or f"{c.source} event", unusable))
             continue
         mech = find(c.field, c.object_kind)
         matched = _match(c, mech, signature, affected)
