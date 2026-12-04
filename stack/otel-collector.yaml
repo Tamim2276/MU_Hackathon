@@ -1,9 +1,24 @@
 # Minimum Collector pipeline from Part II, Section 18 (R7).
+# Extended by the team (A9): a `prometheus` receiver, so metrics also enter through the Collector —
+# it scrapes our own API /metrics (R13) and the fixture exporter (advanced counters at a moving "now").
 receivers:
   otlp:
     protocols:
       grpc: { endpoint: 0.0.0.0:4317 }
       http: { endpoint: 0.0.0.0:4318 }
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: chabagan-api
+          scrape_interval: 15s
+          metrics_path: /metrics
+          static_configs:
+            - targets: ["host.docker.internal:8000", "host.docker.internal:8001", "host.docker.internal:8002"]
+        - job_name: fixture-exporter
+          scrape_interval: 15s
+          honor_labels: true   # keep run_id and the fixture's own labels
+          static_configs:
+            - targets: ["host.docker.internal:9464"]
 
 processors:
   memory_limiter: { check_interval: 1s, limit_mib: 512 }
@@ -45,6 +60,6 @@ service:
       processors: [memory_limiter, resource, batch]
       exporters: [otlphttp/loki]
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, prometheus]
       processors: [memory_limiter, resource, batch]
       exporters: [prometheus]
