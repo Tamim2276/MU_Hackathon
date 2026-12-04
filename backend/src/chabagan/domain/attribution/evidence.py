@@ -213,6 +213,7 @@ def link_evidence(
     # 2. mechanism signals for the claim (or the tied / correlated alternatives), pod signals for a pod cause
     for c in ([claim] if claim else []) + decision.alternatives:
         own = [s for s in c.signals if s != EDGE_ERRORS]  # subset errors are the edge item above
+        affected = affected | {c.object.split("/", 1)[-1]}  # the claimed object's own service counts too
         items += _metric_items(own, metrics, affected, pods, c.object, edge_total)
         related = {
             s

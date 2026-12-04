@@ -11,7 +11,16 @@ from dataclasses import dataclass, field
 
 from chabagan.domain.slo.snapshot import IndicatorSnapshot
 
-DETECTION_KINDS = ("burn", "canary", "pod_health", "latency", "merchant", "no_data", "config_anomaly")
+DETECTION_KINDS = (
+    "burn",
+    "canary",
+    "pod_health",
+    "latency",
+    "merchant",
+    "route",
+    "no_data",
+    "config_anomaly",
+)
 
 
 @dataclass(frozen=True)

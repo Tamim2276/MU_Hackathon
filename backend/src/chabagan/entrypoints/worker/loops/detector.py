@@ -1,4 +1,4 @@
-"""Detector loop: evaluate every replaying / tail run as of its scenario clock and report detections."""
+"""Detector loop: evaluate every replaying, tail or analysed run as of its scenario clock."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def detect_all(container: Any) -> int:
     detector = container.get("detector")
     found = 0
     for run in container.get("run_repository").list():
-        if run.status in ("replaying", "tail"):
+        if run.status in ("replaying", "tail", "analysed"):  # analysed: advanced runs, clock at window end
             found += len(detector.tick(run.id))
     return found
 

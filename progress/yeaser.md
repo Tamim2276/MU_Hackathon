@@ -8,10 +8,10 @@
 | Y4 | 3 | done | 4519a4e | config versions + PATCH /slo, indicators API + recompute, detector loop, dashboard_data; ET-04, ET-05, ET-17 (SQLite file stand-in; Postgres run pending) |
 | Y5 | 5 | done | (this commit) | failure modes, mechanism catalogue, candidates from all sources, rank + ruled-out + honest decline, evidence linker, AttributeCause via ports + GuardedReasoning + IncidentCommand, attribution loop, /evidence /observations /revisions /query; ET-20…ET-30 |
 | Y6 | 3 | done | (this commit) | impact + severity by policy; D amplification both readings; B/E SEV-2 subset, A SEV-1, alert grouping; ET-31…ET-34 |
-| Y7 | 4 | todo | — | |
-| Y9 | 3 | todo | — | |
-| Y8 | 4 | todo | — | |
-| Y10 | 2 | todo | — | |
+| Y7 | 4 | done | 565917c | 72 h SLO evaluator; ET-71…ET-77 |
+| Y9 | 3 | done | 565917c | correlate, SLI path failover, query budget; ET-78…ET-84, ET-98a |
+| Y8 | 4 | done | 565917c | four change sources, principals, ranking by mechanism for I–Q and variants; ET-85…ET-91 |
+| Y10 | 2 | done | (this commit) | GET /calibration (precision, correct abstention, evidence-path validity) + `tests/acceptance/our_labels.json`; corrections store + GET/POST /corrections, reused by intent with `influenced_by`; `make evidence-scenarios` (A–H both readings → docs/evidence/raw/scenarios-*.json/.md); ET-92, ET-93, ET-105. Open: B Part I is SEV-1, Appendix A says SEV-2 (listed in the report) |
 
-**Done:** 20 / 33 points (61%)
-**Last updated:** 2026-12-04 (Y6 done)
+**Done:** 33 / 33 points (100%)
+**Last updated:** 2026-12-05 (Y7–Y10 done)

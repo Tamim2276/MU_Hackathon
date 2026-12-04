@@ -9,6 +9,7 @@ Detector: each tick, evaluate as of the scenario clock and turn what it sees int
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -27,6 +28,8 @@ from chabagan.domain.slo.detection import Detection, group_key
 from chabagan.domain.slo.snapshot import IndicatorSnapshot
 
 REQUEST_PATH_KINDS = ("part1", "corrected")
+COUNTER_PATH_KINDS = ("advanced", "variant")
+SubjectLister = Callable[[str, str], dict[str, list[str]]]
 
 
 def snapshot_body(snap: IndicatorSnapshot) -> dict[str, Any]:
@@ -84,7 +87,9 @@ class Detector:
         metrics: MetricsQuery,
         context: PlatformContext,
         config: SloConfigSource,
+        subjects: SubjectLister | None = None,
     ) -> None:
+        self.subjects = subjects  # advanced runs: latency routes, merchants, routes per service
         self.indicators = indicators
         self.detections = detections
         self.sink = sink
@@ -97,7 +102,8 @@ class Detector:
     def tick(self, run_id: str) -> list[Detection]:
         """Evaluate once per clock position; report new detections. Returns the detections seen this tick."""
         run = self.runs.get(run_id)
-        if run is None or run.kind not in REQUEST_PATH_KINDS or run.status in ("stopped", "failed"):
+        known = REQUEST_PATH_KINDS + (COUNTER_PATH_KINDS if self.subjects else ())
+        if run is None or run.kind not in known or run.status in ("stopped", "failed"):
             return []
         if self._last_as_of.get(run_id) == run.clock_at:
             return []
@@ -106,7 +112,10 @@ class Detector:
         seen: list[Detection] = []
         for service in sorted(cfg.services):
             snap, _ = self.indicators.compute(run_id, service, at=run.clock_at)
-            for d in self._detections(run, service, snap):
+            found = self._detections(run, service, snap)
+            if run.kind in COUNTER_PATH_KINDS:
+                found += self._counter_detections(run, service, snap)
+            for d in found:
                 seen.append(d)
                 if self.detections.by_group(d.group_key) is not None:
                     continue  # already reported: one incident per group key
@@ -117,6 +126,8 @@ class Detector:
     def _detections(self, run: Any, service: str, snap: IndicatorSnapshot) -> list[Detection]:
         out: list[Detection] = []
         rid = run.id
+        if snap.decision.get("stopped"):
+            return out  # both telemetry paths down: analysis stopped, the reason is on the snapshot (14C-1)
         if snap.no_data:
             if run.clock_at > run.window_start:
                 out.append(
@@ -182,6 +193,49 @@ class Detector:
                 )
             )
         out += self._pod_health(run, service, snap)
+        return out
+
+    def _counter_detections(self, run: Any, service: str, availability: IndicatorSnapshot) -> list[Detection]:
+        """72 h counters (R8): scrape gaps, latency, per-merchant and per-route SLIs, each its own detection.
+
+        A tier held by the low-traffic guard is recorded on its snapshot ("low traffic — review"), not opened.
+        """
+        rid = run.id
+        out: list[Detection] = []
+        gaps = [g for g in availability.gaps if g.startswith("scrape gap")]
+        if gaps and not availability.no_data:
+            out.append(
+                Detection(
+                    rid,
+                    service,
+                    "no_data",
+                    group_key(rid, service, "no_data", "scrape-gap"),
+                    "scrape-gap",
+                    availability,
+                    "SEV-3",
+                    f"{service}: {'; '.join(gaps)}",
+                )
+            )
+        lister = self.subjects or (lambda _r, _s: {})
+        for kind, subjects in lister(rid, service).items():
+            for subject in subjects:
+                snap, _ = self.indicators.compute(rid, service, at=run.clock_at, kind=kind, subject=subject)
+                d = snap.decision
+                if not d.get("fired_tiers"):
+                    continue
+                out.append(
+                    Detection(
+                        rid,
+                        service,
+                        kind,
+                        group_key(rid, service, kind, subject),
+                        subject,
+                        snap,
+                        d.get("severity_hint") or "SEV-2",
+                        f"{d.get('reason')}; firing since {d.get('firing_since')}"
+                        + ("; aggregate availability within objective" if not availability.pages else ""),
+                    )
+                )
         return out
 
     def _rules(self, service: str) -> list[Any]:
