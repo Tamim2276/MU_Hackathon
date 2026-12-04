@@ -1,6 +1,7 @@
 # Owner: Ariful (section 4.19).
+# mode: fixture (default) | live | failover (live preferred, fixture store as automatic backup — 14C-1)
 telemetry: { mode: fixture, live: { prometheus: http://localhost:9090, loki: http://localhost:3100, tempo: http://localhost:3200 },
-             query_rate_per_second: 5 }
+             query_rate_per_second: 5, timeout_seconds: 5, breaker: { failures_to_open: 3, open_seconds: 30 } }
 changes: { source: fixture }
 remediation: { adapter: simulated_cluster, sync_delay_seconds: 30 }   # simulated_cluster | git_pr
 notify: { adapter: in_app }
