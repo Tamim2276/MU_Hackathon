@@ -94,10 +94,10 @@ These rules live in `config/slo.yaml` (`exclusions:`), so they can be switched o
 | `http_requests_total`, `http_requests_errors_total` (`source="gateway-edge"`) | What users saw |
 | same, by `rollout="canary"` / `"stable"` | Canary vs stable |
 | `rollout_canary_weight_percent` | How much traffic the canary gets |
-| `upstream_rq_pending_overflow`, `upstream_cx_overflow` | Connection limit problems (A) |
-| `upstream_rq_retry`, `upstream_rq_total` | Retry amplification (D) |
+| `envoy_cluster_upstream_rq_pending_overflow`, `envoy_cluster_upstream_cx_overflow` | Connection limit problems (A) |
+| `envoy_cluster_upstream_rq_retry`, `envoy_cluster_upstream_rq_total` | Retry amplification (D) |
 | `envoy_http_local_rate_limited` | Rate limiter drops (C) |
-| `kube_pod_status_ready`, pod restarts | Pod health (E) |
+| `kube_pod_status_ready`, `kube_pod_container_status_restarts_total` | Pod health (E) |
 
 ---
 
