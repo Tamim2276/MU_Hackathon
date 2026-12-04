@@ -19,7 +19,8 @@
   "steps": [
     {
       "step_no": 3,
-      "node": "investigate",
+      "agent": "investigator",
+      "node": "run_tool",
       "tool": "query_logs",
       "arguments": {
         "service": "payments-api",
@@ -48,6 +49,16 @@
       "duration_ms": 4100,
       "tokens_in": 800,
       "tokens_out": 120
+    }
+  ],
+  "route_decisions": [
+    {
+      "step_no": 6,
+      "situation": "cause_found",
+      "suggested": "executor",
+      "chosen": "impact",
+      "allowed": false,
+      "reason": "executor is not an allowed move after cause_found"
     }
   ]
 }

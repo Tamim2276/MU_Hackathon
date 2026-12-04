@@ -8,6 +8,11 @@
 > Every session reads the whole file, then works **only on its own track** (section 9).
 > Sections 3–7 are the **team contract**: the shared design that lets three people build in parallel without talking every 10 minutes.
 
+> **Change log v2 (Fri 17:58):** the agent is now **multi-agent: one supervisor + eight specialist agents** (section 4.15).
+> The supervisor's AI only *suggests* the next agent; **code allows** it from a fixed table (`ALLOWED_MOVES`).
+> Changed: 4.4 tree (agent_langgraph files), 4.15, 5 (`agent_steps`, `agent_route_decisions`), 6.5 trajectory example, 8.4 (ET-70i…ET-70m), 9.3 R7, 9.1 A6 (small), 13.4 (one Q&A row).
+> **Not changed:** tools, guardrails (4.16), safety chain, budgets, APIs, other people's tasks, points and checkpoint targets.
+
 ---
 
 ## Contents
@@ -299,7 +304,7 @@ Every requirement → owner → task → how it is proven. "Y" = Yeaser, "R" = R
 | **R12** Verify | Cause removed and symptom resolved recorded separately; hold period | R (R5) | M test |
 | **R13** Meta | Own OTel traces/metrics/logs (span per stage, tool call, LLM call), own SLO, dead-man's switch, 3 alerts fire and clear, degraded labels | A (A8) | alert tests; System page |
 | **R14** Learn | Calibration (precision, correct abstention, evidence validity), post-incident review, reuse corrections | Y (Y10), R (R6 review text), A (A6 page) | correction changes a later decision |
-| **R15** Agent + HITL | Bounded agent, typed tools, trajectories, L0–L3, approve/edit/reject/take over/kill switch, timeout escalates, asks one question | R (R7), A (A6) | ET-68…ET-70e, ET-61 |
+| **R15** Agent + HITL | Bounded agent, typed tools, trajectories, L0–L3, approve/edit/reject/take over/kill switch, timeout escalates, asks one question | R (R7), A (A6) | ET-68…ET-70e, ET-70i…ET-70m, ET-61 |
 | **R16** Guardrails | Input, tool, output, policy, budget — in code | R (R8) | ET-66, ET-67, ET-70g, ET-70h |
 | **R17** Serve | 2 API instances behind nginx, readiness reflects dependencies, separate worker, idempotency + outbox in shared store | A (A7), R (R4 outbox) | kill api1 mid-incident |
 | §7 AI | 4 load-bearing places, evidence, correction recorded, AI-unavailable path; **Gemini 3.8 Live primary, Qwen2.5 local backup, rules last** (section 4.21) | R (R6), Y (Y5) | ET-70f, ET-106…ET-109; UI + trajectory show the model |
@@ -497,7 +502,9 @@ cha-bagan-ops-ai/
     │   │   ├── persistence/sqlalchemy/repo_<area>.py     owner of the tables
     │   │   ├── persistence/memory/<port>.py              owner of the port (in-memory fakes for tests)
     │   │   ├── reasoning/gemini_live.py  speech_parser.py  ollama_qwen.py  rules.py  fault.py   [Ragib]
-    │   │   ├── agent_langgraph/  agent_sequential/                                      [Ragib]
+    │   │   ├── agent_langgraph/  graph.py  supervisor.py  routing.py (ALLOWED_MOVES)       [Ragib]
+    │   │   │     agents/{triage,investigator,attribution,impact,planner,executor,verifier,learner}.py
+    │   │   ├── agent_sequential/  (same agents, fixed order, rules only — fallback + tests)   [Ragib]
     │   │   ├── remediation/simulated_cluster.py  git_pr.py  controller_sim.py           [Ragib]
     │   │   ├── remediation/self_release.py   (rolling release of our own app, 14A-5)       [Ariful]
     │   │   ├── notification/                                                            [Ragib]
@@ -1049,20 +1056,60 @@ Every event: `id, stream_id, seq, event_type, at (UTC), actor, role, record_id, 
 
 No tool can change incident status directly, approve, close, or change autonomy. Write tools require a dry run first and an idempotency key.
 
-**Graph:**
+**Multi-agent design: one supervisor + eight specialist agents (hub and spokes)**
+
 ```
-START → triage(evaluate_slo; END "users fine")
-      → investigate(LLM picks read tools; bounded loop; reflect after each result)
-      → attribute(AnalysisService.attribute + narrative; END "insufficient → NEEDS_REVIEW")
-      → assess(impact + severity)
-      → plan(propose_plan → safety verdicts)
-      → act(only "allow" at the effective autonomy; otherwise END waiting_human)
-      → verify(critic: read verification; not recovered → plan (bounded) | escalate)
-      → reflect/learn → END
+                         HUMAN (approve · answer · take over · kill switch)
+                                          │
+        Triage ─┐                         │                    ┌─ Impact
+   Investigator ─┤                 ┌──────┴──────┐             ├─ Planner
+    Attribution ─┼──────────────── │ SUPERVISOR  │ ────────────┼─ Executor
+        Learner ─┘                 │ AI suggests │             └─ Verifier (critic)
+                                   │ code allows │
+                                   └──────┬──────┘
+                              Database (event store = the truth)
 ```
+
+- **Hub and spokes:** `START → supervisor → <one specialist> → supervisor → … → END`. Specialists never call each other. Every specialist returns to the supervisor.
+- **Supervisor (`supervisor.py`), five steps:** (a) budget + kill-switch check → stop/escalate on breach; (b) read the incident status and the latest results; (c) **AI suggests** the next agent with a one-line reason (`GuardedReasoning`, optional: `agent.yaml → supervisor.ai_suggest: true|false`); (d) **code allows**: the suggestion must be in `ALLOWED_MOVES[situation]`, otherwise it is rejected, recorded, and the default move is used; (e) route, or END with `waiting_human` / `escalated` / `done`.
+- **`ALLOWED_MOVES` (`routing.py`, default move first):**
+
+| Situation (derived from status + state) | Allowed moves |
+|---|---|
+| `new` | triage |
+| `users_fine` | done |
+| `users_hurt` | investigator |
+| `investigated` | attribution, investigator |
+| `cause_found` | impact, investigator |
+| `cause_missing` | waiting_human (ask_operator), investigator (only if budget left) |
+| `impact_known` | planner |
+| `plan_allowed` | executor, planner |
+| `plan_held` | waiting_human |
+| `plan_refused` | escalate |
+| `acted` | verifier |
+| `not_recovered` | planner (max 2 re-plans), escalate |
+| `recovered` | learner |
+| `learned` | done |
+| any + budget breach / kill switch | escalate / stop |
+
+- **Specialists** (each a small LangGraph sub-graph compiled and added as a node; they share `AgentState`):
+
+| Agent | Kind | Nodes inside | Tools it may call |
+|---|---|---|---|
+| Triage | code | measure → decide | evaluate_slo |
+| Investigator | AI loop | choose_tool (AI) → tool_guard → run_tool → reflect (code: metric+log+span on one object?) → loop or return | query_metrics, query_logs, get_trace, list_changes, get_revision |
+| Attribution | AI + code | rank_suspects (code, mechanism) → judge_intent (AI) → explain (AI) → output_guard → propose | propose_attribution, ask_operator |
+| Impact | code | count → severity | evaluate_slo (subject/route) |
+| Planner | AI suggests, code checks | suggest (AI, ladder) → output_guard → safety_chain (code) → verdict | propose_plan |
+| Executor | code | check_approval → dry_run → execute (idempotency key, outbox) → record | apply_simulated_action, open_revert_pr |
+| Verifier (critic) | code | re-measure → cause_removed? → symptom_resolved? → verdict | evaluate_slo |
+| Learner | code (+AI text) | review → score → link corrections | — (writes via application services) |
+
+- **Shared across all agents:** one `AgentState`, **one budget** (steps count every specialist node and every supervisor decision), the same five guardrails, one trajectory. Each tool is allowlisted **per agent** (the table above) on top of the global allowlist.
+- **Build order:** supervisor with code-only routing (`ai_suggest: false`) → Triage, Impact, Executor, Verifier → Investigator, Attribution, Planner → Learner → switch on `ai_suggest` last.
 - The agent run stops at every human checkpoint (status `waiting_human`). After a human decision (approval, answer, correction) the `agent_runner` loop starts a new run that resumes at the node matching the incident status. Our event store is the source of truth; LangGraph checkpoints are not needed across runs.
-- `sequential` runtime = the same stage order with rules reasoning and no LLM (fallback and tests). `agent.yaml → runtime: langgraph | sequential`.
-- **Trajectory:** every node and tool call writes an `agent_steps` row: input digest (sha256), reasoning summary, tool, arguments, result summary, guardrail decisions, duration, tokens.
+- `sequential` runtime = the same specialist agents called in the default-move order, rules reasoning, no LLM and no AI suggestions (fallback and tests). `agent.yaml → runtime: langgraph | sequential`.
+- **Trajectory:** every node and tool call writes an `agent_steps` row (now with the **agent** name): input digest (sha256), reasoning summary, tool, arguments, result summary, guardrail decisions, duration, tokens. Every supervisor decision writes an `agent_route_decisions` row: situation, AI suggestion, chosen move, allowed or rejected, reason.
 - **Human checkpoints (all recorded with person, role, time, rationale):** confirm/correct attribution; approve/edit/reject plan (edit stored as a correction); take over (agent stops, human owns); lower autonomy or press the kill switch; answer the operator question; close.
 
 ### 4.16 Guardrails design (R16) — code, never prompts
@@ -1146,6 +1193,7 @@ actions: { … the action catalogue table from 4.11 … }
 `config/agent.yaml` [Ragib] — extends the organiser's `agent.example.yaml`
 ```yaml
 runtime: langgraph                  # langgraph | sequential
+supervisor: { ai_suggest: true }    # false = code-only routing (default moves)
 reasoning:
   adapter: llm                      # llm | rules | fault
   fault_file: fixtures/agentic/llm-faults.json
@@ -1780,7 +1828,8 @@ Refs: fixture ids are kept (`MET-A4`, `LOG-A1`, `SPN-A3`, `CFG-014`); items with
 | Table | Columns | Why |
 |---|---|---|
 | `agent_runs` | `id` ('AGR-0001'), `incident_id`, `runtime`, `reasoning_adapter`, `model`, `autonomy_level`, `status` (running/waiting_human/stopped_budget/killed/escalated/done), `started_at`, `ended_at`, `steps`, `tool_calls`, `tokens_in`, `tokens_out`, `wall_ms`, `stop_reason` | Trajectories, budgets |
-| `agent_steps` | `id`, `agent_run_id`, `step_no` (UNIQUE with run), `node`, `tool`, `arguments`, `input_digest`, `reasoning_summary`, `result_summary`, `result_refs`, `guardrails`, `duration_ms`, `tokens_in`, `tokens_out`, `created_at` | Step-by-step replay (§20) |
+| `agent_steps` | `id`, `agent_run_id`, `step_no` (UNIQUE with run), `agent` (supervisor/triage/investigator/…), `node`, `tool`, `arguments`, `input_digest`, `reasoning_summary`, `result_summary`, `result_refs`, `guardrails`, `duration_ms`, `tokens_in`, `tokens_out`, `created_at` | Step-by-step replay (§20) |
+| `agent_route_decisions` | `id`, `agent_run_id`, `step_no`, `situation`, `suggested` (null if code-only), `chosen`, `allowed` (bool), `reason`, `created_at` | Shows "AI suggests, code allows" (multi-agent supervisor) |
 | `guardrail_violations` | `id`, `agent_run_id`, `incident_id`, `layer`, `guard`, `detail`, `raw_excerpt`, `created_at` | R16 evidence |
 | `injection_flags` | `id`, `run_id`, `incident_id`, `source_kind`, `source_ref`, `excerpt`, `patterns`, `created_at` | Scenario Q |
 
@@ -2035,13 +2084,17 @@ Body: `{"error": "<CODE>", "message": "<human readable>", "detail": "<what the c
            "steps": 7, "tool_calls": 9, "tokens_in": 5200, "tokens_out": 900, "wall_ms": 41000,
            "budget": { "max_agent_steps": 12, "max_tool_calls": 30, "max_tokens": 60000, "max_wall_clock_seconds": 300 } },
   "steps": [
-    { "step_no": 3, "node": "investigate", "tool": "query_logs", "arguments": { "service": "payments-api", "window": "5m" },
+    { "step_no": 3, "agent": "investigator", "node": "run_tool", "tool": "query_logs", "arguments": { "service": "payments-api", "window": "5m" },
       "model": "gemini-3.8-live", "fallback_from": null, "input_digest": "sha256:9f1…",
       "reasoning_summary": "look for the proxy's reason for the 503s",
       "result_summary": "2 lines, both 'reset reason: overflow'", "result_refs": ["LOG-A1", "LOG-A2"],
       "guardrails": [ { "layer": "tool", "guard": "allowlist", "verdict": "allow", "reason": "read tool" },
                       { "layer": "input", "guard": "untrusted_wrap", "verdict": "allow", "reason": "no injection pattern" } ],
       "duration_ms": 4100, "tokens_in": 800, "tokens_out": 120 }
+  ],
+  "route_decisions": [
+    { "step_no": 6, "situation": "cause_found", "suggested": "executor", "chosen": "impact", "allowed": false,
+      "reason": "executor is not an allowed move after cause_found" }
   ] }
 ```
 
@@ -2219,6 +2272,11 @@ Body: `{"error": "<CODE>", "message": "<human readable>", "detail": "<what the c
 | ET-70f | AI failure: Gemini and Qwen both down → rules used, `ai_unavailable` recorded, inputs preserved, incident marked for manual review where rules cannot decide |
 | ET-70g | Budget caps: steps, tool calls, tokens, wall clock (fixed clock), actions per hour |
 | ET-70h | An output with an invented probability ("97%") has it stripped and flagged |
+| ET-70i | Supervisor: an AI suggestion outside `ALLOWED_MOVES` (e.g. `executor` after `cause_found`) is rejected, recorded in `agent_route_decisions`, and the default move is used |
+| ET-70j | Every specialist returns to the supervisor; no specialist can call another; a tool not in that agent's allowlist is refused |
+| ET-70k | One shared budget: steps from all agents and supervisor decisions add up; breach → supervisor escalates with the trajectory |
+| ET-70l | `ai_suggest: false` and `true` reach the same final state on A with the fault-free rules adapter |
+| ET-70m | Verifier as critic: "action succeeded" but SLI not recovered → `not_recovered` → planner (max 2) → escalate |
 | ET-106 | Speech parser: number words → digits ("item three" → 3), closed word lists → enums ("overflow" → UO), item numbers → real refs, exact service names only ("fx rates cache" ≠ fx-rates-service), unknown word → reject |
 | ET-107 | Gemini reader logic with a fake Live message stream: transcript chunks then `generation_complete` → reply ends; a late `turn_complete` / `interrupted` from the previous turn must not end or empty the next reply (regression for the "every other reply is empty" bug) |
 | ET-108 | Fallback chain: Gemini fails 3× → its breaker opens → Qwen answers (`fallback_from: gemini_live`); Qwen down too → rules; breaker half-opens after `open_seconds` |
@@ -2345,7 +2403,7 @@ Points measure effort. **Team total = 100 points** (Ariful 33 · Yeaser 33 · Ra
 - **Demo line:** "The platform proposes the rollback but the safety chain holds it: a human changed this 10 minutes ago."
 
 #### A6 — Agent and learn UI · 3 pts · CP3
-- S1 Agent tab: run status; steps / tool calls / tokens / time against the budget; **trajectory player** (previous / next; node, tool, args, model + fallback, reasoning summary, result, guardrail decisions per layer); Take over; answer the operator question.
+- S1 Agent tab: run status; steps / tool calls / tokens / time against the budget; **trajectory player** (previous / next; **agent name** + node, tool, args, model + fallback, reasoning summary, result, guardrail decisions per layer; **supervisor decisions: suggested → chosen, rejected ones in red**); Take over; answer the operator question.
 - S2 `/agent`: kill switch (role-gated, confirm dialog), default + per-action autonomy table (L0–L3, editable), guardrail violations feed (layer, guard, detail), injection flags feed.
 - S3 `/learn`: calibration (precision, correct abstention, evidence validity), corrections list (+ where reused), post-incident review viewer with "Generate".
 - **Tests:** trajectory navigation; kill-switch confirm; autonomy edit payload.
@@ -2542,11 +2600,12 @@ Points measure effort. **Team total = 100 points** (Ariful 33 · Yeaser 33 · Ra
 
 #### R7 — LangGraph agent, tools, trajectories, human control · 5 pts · CP3 · R15
 - S1 `application/agent/toolbox.py`: the typed tools of 4.15 (dry run + idempotency for writes), each call through tool / budget / policy guards, trajectory step + self-telemetry span.
-- S2 `AgentRuntime` port; `agent_sequential` runtime; `agent_langgraph` StateGraph (triage → investigate → attribute → assess → plan → act → verify → reflect) with stop / wait-human / escalate edges.
+- S2 `AgentRuntime` port; `agent_langgraph`: **supervisor** with code-only routing + `routing.py` (`ALLOWED_MOVES`) + `agent_route_decisions`; then the specialists as sub-graphs in the build order of 4.15 (Triage, Impact, Executor, Verifier → Investigator, Attribution, Planner → Learner); per-agent tool allowlists; `agent_sequential` = same agents, default moves, rules only.
+- S2b Turn on `supervisor.ai_suggest` (AI suggests, code allows); show rejected suggestions in the trajectory.
 - S3 `agent_runner.py` loop (resume after human decisions; kill switch; autonomy).
 - S4 Routers `agent.py`: run, stop, takeover, trajectory, autonomy GET/PUT, kill switch, answer question.
-- **Tests:** ET-68, ET-69, ET-70a…ET-70e, ET-70g.
-- **Commit:** `feat(agent): bounded LangGraph agent with typed tools, trajectories, autonomy levels and kill switch [R7]`
+- **Tests:** ET-68, ET-69, ET-70a…ET-70e, ET-70g, ET-70i…ET-70m.
+- **Commit:** `feat(agent): multi-agent supervisor (AI suggests, code allows) with specialist agents, typed tools, trajectories, autonomy levels and kill switch [R7]`
 
 #### R8 — Guardrails (R16) + scenarios Q and R · 4 pts · CP3
 - S1 `domain/guardrails`: input (wrapping, injection patterns from config, flag + record), tool (allowlist, argument schema, no shell/raw writes, dry-run + key for writes), output (JSON of `normalized_text`, permissive schema, evidence ids exist, no invented probability), policy (safety chain; no autonomy escalation), budget (steps, tool calls, tokens, wall clock, identical plans, actions/hour).
@@ -2756,6 +2815,7 @@ Rule: team % = sum of `done` points in the three progress files ÷ 100. Read the
 | How do you handle fx-rates-service vs fx-rates-cache? | Exact, normalised name matching against the service directory — never "closest name". |
 | How do we know nothing is hard-coded? | Judges can regenerate fixtures with another seed or rename IDs: our tests run on seed 7 and on renamed IDs, and the config page changes the SLO live. |
 | How good is your attribution? | The Learn page shows precision, correct-abstention rate and evidence-link validity, computed from operator confirmations and our labelled scenarios. |
+| Why multi-agent, and why isn't the supervisor fully AI? | Each specialist has one job and its own tools, and the Verifier is a critic that checks the others. The supervisor's AI suggests the next agent, but code checks it against a fixed table, so the AI can never skip a step or an approval. |
 | What would you do with more time? | A real mesh and Argo CD in kind, a second approval tier for SEV-1, and scheduled re-evaluation of open incidents. |
 
 ### 13.5 Presenting tips
