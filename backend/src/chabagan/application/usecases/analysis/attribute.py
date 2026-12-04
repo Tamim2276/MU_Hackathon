@@ -8,6 +8,7 @@ narrative, never change which object is the cause. Untrusted text (logs, commit 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -33,7 +34,7 @@ from chabagan.domain.attribution.attribution import Attribution, downgrade, fail
 from chabagan.domain.attribution.candidates import search
 from chabagan.domain.attribution.evidence import link_evidence
 from chabagan.domain.attribution.failure_modes import MESH_FLAGS, failure_signature, from_log, from_span
-from chabagan.domain.attribution.mechanisms import plan_mechanism
+from chabagan.domain.attribution.mechanisms import normalise_field, plan_mechanism
 from chabagan.domain.attribution.ranking import decide, observed_from
 from chabagan.domain.shared.errors import NotFound
 from chabagan.domain.shared.serial import jsonable
@@ -224,7 +225,15 @@ class AttributeCause:
             as_of=as_of,
             service=service,
             mechanisms=list(claim.mechanisms) if claim else [],
-            plan_request=_plan_request(decision, claim, kind, name, field_changes, service, evidence.missing),
+            plan_request=_plan_request(
+                decision,
+                claim,
+                kind,
+                name,
+                _live_paths(field_changes, claim, change_res.items),
+                service,
+                evidence.missing,
+            ),
         )
 
     # ------------------------------------------------------------------------------------------------------
@@ -309,6 +318,14 @@ def _below(value: Any, rule: Mapping[str, float]) -> bool:
         return "min" in rule and float(value) < float(rule["min"])
     except (TypeError, ValueError):
         return False
+
+
+def _live_paths(field_changes: list[Any], claim: Any, events: list[Any]) -> list[Any]:
+    """The claim names fields as matched (`http[].retries.attempts`); a revert must write the exact path
+    the change event recorded (`http[0].retries.attempts`), or it sets a new key and the fault stays live."""
+    refs = set(claim.change_refs) if claim else set()
+    exact = {normalise_field(e.field): e.field for e in events if e.ref in refs and e.field}
+    return [replace(c, field=exact.get(c.field, c.field)) for c in field_changes]
 
 
 def _plan_request(

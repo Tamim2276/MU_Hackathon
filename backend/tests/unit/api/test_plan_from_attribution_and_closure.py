@@ -83,6 +83,38 @@ def test_a_plan_from_the_attribution_then_close_only_after_verification() -> Non
     assert client.post(f"/incidents/{inc}/closure", json={}, headers={"X-Role": "viewer"}).status_code == 403
 
 
+def test_d_revert_writes_the_exact_field_path_and_verifies() -> None:
+    """Regression: the claim says `http[].retries.attempts`; the revert must write the live `http[0]` key."""
+    c, run_id, inc, client = _incident("D")
+    req = c.get("attributions").latest(inc)["plan_request"]
+    assert [ch["field"] for ch in req["changes"]] == ["http[0].retries.attempts"]
+    plan = client.post(f"/incidents/{inc}/plans", json={}, headers=SRE).json()
+    act = next(a for a in plan["actions"] if a["type"] == "set_field")
+    body = {
+        "plan_id": plan["id"],
+        "action_id": act["id"],
+        "decision": "approved",
+        "args_hash": act["args_hash"],
+    }
+    assert client.post(f"/incidents/{inc}/approvals", headers=SRE, json=body).status_code == 200
+    r = client.post(
+        f"/incidents/{inc}/actions", json={"action_id": act["id"]}, headers={**SRE, "Idempotency-Key": "d1"}
+    )
+    assert r.status_code == 202, r.json()
+    c.get("dispatcher").run_once(worker_id="test", topics=None)
+    assert c.get("world_state").snapshot(run_id)["VirtualService/payments-to-ledger"] == {
+        "http[0].retries.attempts": "0"
+    }
+    for _ in range(15):
+        c.get("replay").tick(run_id)
+        extend_tails(c)
+        detect_all(c)
+        c.get("verifier").run_once()
+        if c.get("incident_service").get(inc)["recovery_verified"]:
+            break
+    assert client.post(f"/incidents/{inc}/closure", json={}, headers=SRE).json()["status"] == "RESOLVED"
+
+
 def test_g_plan_is_refused_escalates_and_can_resume() -> None:
     _, _, inc, client = _incident("G")
     r = client.post(f"/incidents/{inc}/plans", json={}, headers=SRE)
