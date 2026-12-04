@@ -19,6 +19,7 @@ from typing import Any
 from chabagan.adapters.clock.clocks import ReplayClock
 from chabagan.adapters.config.yaml_loader import load_slo_config, load_yaml, parse_slo_config
 from chabagan.adapters.persistence.memory.analysis import (
+    InMemoryAttributions,
     InMemoryConfigVersions,
     InMemoryDetections,
     InMemorySnapshots,
@@ -28,6 +29,7 @@ from chabagan.adapters.persistence.memory.analysis import (
 from chabagan.adapters.persistence.memory.telemetry import InMemoryTelemetryStore
 from chabagan.adapters.telemetry.fixture.catalogue import FixtureCatalogue
 from chabagan.adapters.world.tail_generator import InMemoryWorld, TailGenerator
+from chabagan.application.usecases.analysis.attribute import AttributeCause
 from chabagan.application.usecases.analysis.context import StoredPlatformContext
 from chabagan.application.usecases.analysis.dashboard import dashboard_data
 from chabagan.application.usecases.analysis.detect import Detector, IndicatorService
@@ -115,6 +117,14 @@ def _publisher(c: Any) -> Any:
         return c.get("event_publisher_fallback")
 
 
+def _value_rules(c: Any) -> dict[str, Any]:
+    """The same value rules Ragib's value_sanity guard uses (config/safety.yaml), when registered."""
+    try:
+        return dict(c.get("safety_config").value_rules)
+    except KeyError:
+        return {}
+
+
 def world(c: Any) -> Any:
     """Ragib's `world_state` once R4 registers it; the in-memory stand-in until then."""
     return _optional(c, "world_state", "world_state_fallback")
@@ -185,6 +195,26 @@ def register(container: Any, settings: Any) -> None:
         ),
     )
     container.provide("dashboard_data", _dashboard)
+    container.provide(
+        "attributions", lambda c: InMemoryAttributions() if _memory(c) else _sql("SqlAttributions")(c)
+    )
+    container.provide(
+        "attribute_cause",
+        lambda c: AttributeCause(
+            c.get("metrics_query"),
+            c.get("log_query"),
+            c.get("trace_query"),
+            c.get("change_query"),
+            c.get("run_repository"),
+            c.get("platform_context"),
+            c.get("clock"),
+            c.get("guarded_reasoning"),
+            _optional(c, "incident_command", "incident_sink_fallback"),
+            c.get("attributions"),
+            value_rules=_value_rules(c),
+            detections=c.get("detections"),
+        ),
+    )
     container.provide(
         "tail",
         lambda c: ExtendTail(TailGenerator(), c.get("telemetry_store"), c.get("run_repository"), world(c)),

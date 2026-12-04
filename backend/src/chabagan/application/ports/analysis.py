@@ -107,3 +107,23 @@ class EventPublisher(Protocol):
     """Where analysis-side domain events go (Ragib's event store once R2 lands)."""
 
     def publish(self, event: DomainEvent) -> None: ...
+
+
+class AttributionStore(Protocol):
+    """Full attributions (evidence, ruled-out, narrative); the incident keeps only the summary (R2)."""
+
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str: ...  # returns "ATR-0001"
+
+    def get(self, attribution_id: str) -> dict[str, Any] | None: ...
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None: ...
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]: ...
+
+
+class AttributionSink(Protocol):
+    """The part of Ragib's IncidentCommand the attribution stage calls."""
+
+    def propose_attribution(self, incident_id: str, a: Any, actor: str) -> str: ...
+
+    def decline_attribution(self, incident_id: str, reason: str, missing: list[str], actor: str) -> None: ...
