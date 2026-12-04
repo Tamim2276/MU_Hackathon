@@ -49,9 +49,14 @@ class SqlEventStore:
 
     def probe(self) -> None:
         try:
-            self._s.execute(text("SELECT 1"))
+            if self._s.get_bind().dialect.name != "postgresql":
+                self._s.execute(text("SELECT 1"))
+                return
+            read_only = self._s.scalar(text("SELECT current_setting('transaction_read_only')"))
         except DBAPIError as err:
             raise StoreUnavailable(str(err.orig)) from err
+        if read_only == "on":
+            raise StoreUnavailable("the database accepts reads only; the audit trail cannot be written")
 
     def append(self, stream_id: str, events: list[DomainEvent], expected_version: int | None) -> int:
         try:

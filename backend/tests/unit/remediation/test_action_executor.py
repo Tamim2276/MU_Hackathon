@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,7 +12,6 @@ import yaml
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
 from chabagan.application.ports.events import StoreUnavailable
 from chabagan.application.ports.incidents import Detection
-from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.actions import ActionExecutor
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService, TargetFacts
@@ -65,18 +63,6 @@ class Att:
     def __init__(self):
         self.id, self.object_name = "ATT-0001", "ledger"
         self.changes, self.ruled_out = [Ch(FIELD, "200", "20")], [RO("other")]
-
-
-@pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.integration)])
-def uow_factory(request) -> Iterator[Callable[[], UnitOfWork]]:
-    if request.param == "memory":
-        yield InMemoryUnitOfWork.factory()
-        return
-    from chabagan.adapters.persistence.sqlalchemy.uow import SqlUnitOfWork
-    from tests.integration.sql_db import clean, db_engine
-
-    clean()
-    yield SqlUnitOfWork.factory(db_engine())
 
 
 def setup(uow_factory, previous="200", minutes=None, approve=True):

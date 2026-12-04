@@ -20,6 +20,7 @@ class InMemoryOutbox:
         self._now = now
         self._ready: dict[int, OutboxMessage] = {}
         self._claimed: dict[int, tuple[str, OutboxMessage, datetime]] = {}
+        self._created: dict[int, datetime] = {}
         self._next_id = 1
         self._lock = threading.Lock()
 
@@ -34,6 +35,7 @@ class InMemoryOutbox:
                 available_at=self._now(),
             )
             self._ready[message.id] = message
+            self._created[message.id] = message.available_at
             self._next_id += 1
 
     def claim(
@@ -64,6 +66,7 @@ class InMemoryOutbox:
     def done(self, message_id: int) -> None:
         with self._lock:
             self._claimed.pop(message_id, None)
+            self._created.pop(message_id, None)
 
     def fail(self, message_id: int, error: str, retry_in_seconds: int) -> None:
         with self._lock:
@@ -78,3 +81,7 @@ class InMemoryOutbox:
             return sorted(
                 [*self._ready.values(), *(m for _, m, _ in self._claimed.values())], key=lambda m: m.id
             )
+
+    def backlog(self) -> tuple[int, datetime | None]:
+        with self._lock:
+            return len(self._created), min(self._created.values(), default=None)

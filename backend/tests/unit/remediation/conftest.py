@@ -23,3 +23,15 @@ def env(request) -> Iterator[tuple[Callable[[], UnitOfWork], object]]:
 
     clean()
     yield SqlUnitOfWork.factory(db_engine()), SqlWorldState(make_session_factory(db_engine()))
+
+
+@pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.integration)])
+def uow_factory(request) -> Iterator[Callable[[], UnitOfWork]]:
+    if request.param == "memory":
+        yield InMemoryUnitOfWork.factory()
+        return
+    from chabagan.adapters.persistence.sqlalchemy.uow import SqlUnitOfWork
+    from tests.integration.sql_db import clean, db_engine
+
+    clean()
+    yield SqlUnitOfWork.factory(db_engine())

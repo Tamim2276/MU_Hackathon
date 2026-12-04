@@ -17,6 +17,7 @@ from chabagan.application.usecases.decision.controller_sim import ControllerSimu
 from chabagan.application.usecases.decision.dispatch import Dispatcher
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, GuardFacts, NoFacts, PlanService
+from chabagan.application.usecases.decision.status import DecisionStatus
 from chabagan.application.usecases.decision.target_facts import PlatformFacts
 from chabagan.domain.safety import SafetyConfig
 
@@ -53,6 +54,15 @@ def _uow_factory(settings: Any) -> Callable[[], UnitOfWork]:
     return SqlUnitOfWork.factory(engine)
 
 
+def _fail_closed(factory: Callable[[], UnitOfWork], settings: Any) -> Callable[[], UnitOfWork]:
+    """FAULT_AUDIT_STORE_DOWN=1 (test/demo only): the audit trail refuses writes, so nothing executes."""
+    if getattr(settings, "fault_audit_store_down", False):
+        from chabagan.adapters.persistence.fault import audit_store_down
+
+        return audit_store_down(factory)
+    return factory
+
+
 def _yaml(settings: Any, name: str) -> dict[str, Any]:
     import yaml
 
@@ -80,7 +90,8 @@ def _world(settings: Any) -> Any:
 
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", _clock)
-    container.provide("uow_factory", lambda c: _uow_factory(settings))
+    container.provide("uow_factory", lambda c: _fail_closed(_uow_factory(settings), settings))
+    container.provide("decision_status", lambda c: DecisionStatus(c.get("uow_factory")))
     container.provide(
         "incident_service", lambda c: IncidentService(c.get("uow_factory"), c.get("decision_clock"))
     )
