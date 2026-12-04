@@ -11,5 +11,7 @@ def test_architecture_contracts_hold() -> None:
         cwd=backend,
         capture_output=True,
         text=True,
+        encoding="utf-8",  # Windows would otherwise decode the report as cp1252
+        errors="replace",
     )
     assert result.returncode == 0, result.stdout + result.stderr
