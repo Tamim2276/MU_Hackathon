@@ -84,6 +84,16 @@ Status: `todo` → `draft` (owner wrote it) → `checked` (Ariful verified the r
 | ET-33 | Services sharing a namespace or team are not added to the blast radius | implemented | draft |
 | ET-34 | Severity reason names tier, windows and factor | simulated | draft |
 
+### R6 AI path (§7 AI, plan 4.21) — built by Yeaser on Ragib's R6
+
+| ET | Claim | Label | Status |
+|---|---|---|---|
+| ET-70f | Every model down → rules answer, input preserved, `fallback_from` / `ai_unavailable` recorded | implemented | draft |
+| ET-106 | Speech parser maps spoken answers to closed values; real Gemini transcripts parse one answer per line | simulated | draft |
+| ET-107 | Live reply reader: ends at `generation_complete`; a stale `turn_complete` / `interrupted` never ends or empties the next reply | implemented | draft |
+| ET-108 | 3 failures open Gemini's breaker → rules answer; half-open after `open_seconds`; failed trial re-opens | implemented | draft |
+| ET-109 | Qwen2.5 local backup adapter | proposed | draft |
+
 ### Other owners
 
 Ragib (R1–R9) and Ariful (A3–A11) entries are added here in the same table
@@ -381,3 +391,101 @@ shape as their features land. Section 3.1 rows 14A–14D must all appear before 
 - **Commit:** 2a22a62
 - **Seed:** 20261203
 - **Timestamp:** 2026-12-04T14:25:36Z
+
+### ET-70f — Every model down: the rules answer, the input is preserved, the fallback is recorded
+
+- **Requirement:** §7 AI (AI-unavailable path), R8 AI step with fallback
+- **Label:** implemented
+- **Owner:** Yeaser (Ragib's R6)
+- **Environment:** local, Windows 11, Python venv; no network. The Gemini adapter is given a callable that raises, so no real model is called
+- **Workload:** three log lines classified (LOG-A1 …); nine outputs of `fixtures/agentic/llm-faults.json` (LLM-F1 … LLM-F5.5) through the narrative step
+- **Steps:**
+  1. `cd backend`
+  2. `./.venv/Scripts/python -m pytest -v -p no:cacheprovider -m "not llm" -k "et70f or ai_unavailable or every_fault_output" tests/unit/reasoning/test_gemini_and_chain.py`
+- **Expected:** with Gemini timing out, the rules adapter answers, the input refs are kept, and the status shows `fallback_from: gemini_live`. With no adapter able to answer, an `ai_unavailable` event is recorded and the call raises, so the caller marks the record for manual review. Every fault output is rejected by the output guardrail.
+- **Observed:** `produced_by` = `rules`, first line ref `LOG-A1`, `status()["last_answer"]["fallback_from"]` = `gemini_live`. With only the fault adapter (LLM-F1 malformed JSON), `narrate` raised `RuntimeError` and the last event kind was `ai_unavailable`. All 9 fault outputs were served in order (first LLM-F1) and each time the answer came from `rules` with `fallback_from` = `fault`. Tests: 3/3 passed.
+- **Logs / metrics:** pytest output; `GET /system/status` → `ai.recent_events` shows the same events on a running API
+- **Limitations:** the plan's chain is Gemini → Qwen → rules; Qwen is not built (ET-109), so "both down" here means Gemini down. LLM-F3/F4/F5 expect the tool, policy and budget guardrails; in this test they are rejected earlier, by the output schema of the narrative step, so this does not prove those three guardrails.
+- **Commit:** dca1e75
+- **Seed:** 20261203
+- **Timestamp:** 2026-12-04T17:14:31Z
+
+### ET-106 — The speech parser maps spoken answers to closed values; real Gemini transcripts parse one answer per line
+
+- **Requirement:** §7 AI (Gemini 3.8 Live primary, plan 4.21)
+- **Label:** simulated
+- **Owner:** Yeaser (Ragib's R6)
+- **Environment:** local, Windows 11, Python venv. Unit part: no network. Spike part: real Gemini Live (`gemini-3.8-live`, audio reply with output transcription), key from `.env`
+- **Workload:** spike: 3 calls (classification of 3 log lines, intent of one commit, a two-sentence narrative for scenario A)
+- **Steps:**
+  1. `cd backend`
+  2. `./.venv/Scripts/python -m pytest -v -p no:cacheprovider -m "not llm" -k et106 tests/unit/reasoning/test_gemini_and_chain.py`
+  3. `./.venv/Scripts/python ../tools/team/gemini_spike.py` (needs `GEMINI_API_KEY`; writes the raw files)
+- **Expected:** "item one" → 1; "No healthy upstream" → UH; "one, three and four" → [1, 3, 4]; "payments api" → `payments-api`; "fx rates cache" is not matched to `fx-rates-service`; an unknown word, an item number never listed, or text without labelled lines is rejected. Real transcripts parse with `parsed_ok: True`.
+- **Observed:** all unit assertions held. Spike, all 3 `parsed_ok: True`: classification in 3.2 s, transcript (untrusted model output, quoted as data):
+
+  ```
+  Item 1: overflow.
+  Item 2: no healthy upstream.
+  Item 3: overflow.
+  ```
+
+  parsed as LOG-1 → UO, LOG-2 → UH, LOG-3 → UO (item 3 is the reworded "pool full, request rejected"). Intent in 2.6 s: `deliberate` for the `EMERGENCY-1142` commit. Narrative in 4.7 s, two sentences naming `payments-api`, `ledger-service` and maxConnections 200 → 20. The regression test on answers without full stops passed. Tests: 2/2 passed.
+- **Logs / metrics:** `docs/evidence/raw/gemini-spike-classification.txt`, `docs/evidence/raw/gemini-spike-intent.txt`, `docs/evidence/raw/gemini-spike-narrative.txt` (prompt, transcript, parse result, seconds)
+- **Limitations:** one run of three prompts, not a sample; times are single readings from a home connection. The spike calls the adapter directly, not through the worker on a running stack.
+- **Commit:** 0ec83a7 (spike), dca1e75 (tests)
+- **Seed:** 20261203
+- **Timestamp:** 2026-12-04T16:41:31Z (spike); 2026-12-04T17:14:31Z (tests)
+
+### ET-107 — The Live reply reader ends at `generation_complete`; a stale `turn_complete` or `interrupted` never ends or empties the next reply
+
+- **Requirement:** §7 AI (plan 4.21)
+- **Label:** implemented
+- **Owner:** Yeaser (Ragib's R6)
+- **Environment:** local, Windows 11, Python venv; a fake Live message stream and a fake session, no network
+- **Workload:** scripted message streams
+- **Steps:**
+  1. `cd backend`
+  2. `./.venv/Scripts/python -m pytest -v -p no:cacheprovider -m "not llm" -k "et107 or reconnects_once" tests/unit/reasoning/test_gemini_and_chain.py`
+- **Expected:** transcript chunks then `generation_complete` → one reply; a late `turn_complete` from the previous turn before any text does not end the reply; `interrupted` is ignored; the client reconnects once after a dropped session.
+- **Observed:** as expected. Tests: 3/3 passed.
+- **Logs / metrics:** pytest output
+- **Limitations:** the stream is scripted from the message order seen in the spike, not recorded byte for byte from the service.
+- **Commit:** dca1e75
+- **Seed:** 20261203
+- **Timestamp:** 2026-12-04T17:14:31Z
+
+### ET-108 — Three failures open Gemini's breaker and the rules answer; it half-opens after `open_seconds`; a failed trial re-opens it
+
+- **Requirement:** §7 AI (fallback chain), R8
+- **Label:** implemented
+- **Owner:** Yeaser (Ragib's R6)
+- **Environment:** local, Windows 11, Python venv; Gemini adapter given a callable that raises `ConnectionError("503")`; test clock
+- **Workload:** `failures_to_open: 3`, `open_seconds: 60`
+- **Steps:**
+  1. `cd backend`
+  2. `./.venv/Scripts/python -m pytest -v -p no:cacheprovider -m "not llm" -k "et108 or garbled_transcript" tests/unit/reasoning/test_gemini_and_chain.py`
+- **Expected:** calls 1–3 reach Gemini, fail, and the rules answer; the breaker is then open and call 4 skips Gemini; at t = 61 s the breaker is half-open; one trial call fails and it opens again; AI state `degraded`. A garbled transcript also falls back to the rules.
+- **Observed:** Gemini was asked 3 times, the breaker became `open`, the next answer's rejection starts `gemini_live: circuit open`, the ask count stayed 3; at t = 61 the breaker was `half_open`; the trial made it 4 asks and `open` again; state `degraded`. Tests: 2/2 passed.
+- **Logs / metrics:** pytest output; `GET /system/status` → `ai.adapters[].breaker`
+- **Limitations:** the plan's middle step (Qwen answers with `fallback_from: gemini_live`) is not built; the chain is Gemini → rules (ET-109).
+- **Commit:** dca1e75
+- **Seed:** 20261203
+- **Timestamp:** 2026-12-04T17:14:31Z
+
+### ET-109 — Qwen2.5 local backup adapter
+
+- **Requirement:** §7 AI (Qwen2.5 local backup, plan 4.21)
+- **Label:** proposed
+- **Owner:** Yeaser (Ragib's R6)
+- **Environment:** —
+- **Workload:** —
+- **Steps:**
+  1. none: the adapter is not built
+- **Expected:** a respx-mocked `/api/chat` reply that passes the output guardrail; a non-JSON reply is rejected.
+- **Observed:** not built, by team decision for CP2. `config/agent.yaml` keeps the `ollama_qwen` entry with a note, and the wiring skips it, so the chain is Gemini → rules.
+- **Logs / metrics:** `backend/src/chabagan/entrypoints/wiring/decision.py` (`_reasoning_chain`)
+- **Limitations:** BUILD_PLAN §7 names Qwen as the backup; until it is built, a Gemini outage goes straight to the rules.
+- **Commit:** dca1e75
+- **Seed:** 20261203
+- **Timestamp:** 2026-12-04T17:14:31Z

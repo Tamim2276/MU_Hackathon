@@ -1,0 +1,508 @@
+{
+  "commit": "dca1e75",
+  "at": "2026-12-04T17:24:26Z",
+  "store": "memory://",
+  "note": "analysis loops run in-process between API calls; every other step is an HTTP call",
+  "rows": [
+    {
+      "scenario": "A",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "DestinationRule/ledger-service",
+      "plan_mechanism": "pool_limit_lowered",
+      "plan": "awaiting_approval",
+      "first_action": "set_field DestinationRule/ledger-service",
+      "action": "set_field DestinationRule/ledger-service",
+      "verified_after_ticks": 12,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 1.6547,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "B",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-2",
+      "decision": "ATTRIBUTED",
+      "cause": "DestinationRule/ledger-service-canary",
+      "plan_mechanism": "canary_failing",
+      "plan": "awaiting_approval",
+      "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+      "action": "quarantine_subset DestinationRule/ledger-service-canary",
+      "verified_after_ticks": 2,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 0.0077,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-2",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "C",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "EnvoyFilter/gateway-local-ratelimit",
+      "plan_mechanism": "limiter_tightened",
+      "plan": "awaiting_approval",
+      "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+      "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+      "verified_after_ticks": 12,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 0.0517,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "D",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "VirtualService/payments-to-ledger",
+      "plan_mechanism": "retries_amplified",
+      "plan": "awaiting_approval",
+      "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+      "action": "set_field VirtualService/payments-to-ledger",
+      "verified_after_ticks": 12,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 0.4742,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "E",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-2",
+      "decision": "ATTRIBUTED",
+      "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+      "plan_mechanism": "pod_crash_loop",
+      "plan": "awaiting_approval",
+      "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+      "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+      "verified_after_ticks": 2,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 0.0062,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-2",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "F",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "DestinationRule/ledger-service",
+      "plan_mechanism": "pool_limit_lowered",
+      "plan": "awaiting_approval",
+      "first_action": "set_field DestinationRule/ledger-service",
+      "action": "set_field DestinationRule/ledger-service",
+      "verified_after_ticks": 12,
+      "final_status": "RESOLVED",
+      "early_close": 409,
+      "budget_consumed_pct": 1.6547,
+      "outcome": "fixed, verified, closed",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "awaiting_approval"
+        },
+        {
+          "call": "POST /incidents/INC-0001/approvals",
+          "http": 200,
+          "status": "approved"
+        },
+        {
+          "call": "POST /incidents/INC-0001/actions",
+          "http": 202,
+          "status": "queued"
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 409,
+          "error": "VERIFICATION_MISSING",
+          "message": "Incident 'INC-0001' has no recorded recovery verification."
+        },
+        {
+          "call": "POST /incidents/INC-0001/closure",
+          "http": 200,
+          "status": "RESOLVED"
+        },
+        {
+          "call": "GET /history/INC-0001",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "G",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "DestinationRule/ledger-service",
+      "plan_mechanism": "pool_limit_lowered",
+      "plan": "refused",
+      "final_status": "ESCALATED",
+      "outcome": "plan refused by self_heal_owner",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "refused"
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ESCALATED",
+          "escalation_reasons": [
+            "self_heal_owner refused set_field: Argo CD app argocd self-heal reverts out-of-band changes within 30 s; change Git instead"
+          ]
+        },
+        {
+          "call": "GET /incidents/INC-0001/evidence-bundle",
+          "http": 200
+        }
+      ]
+    },
+    {
+      "scenario": "H",
+      "reading": "corrected",
+      "incident": "INC-0001",
+      "service": "payments-api",
+      "severity": "SEV-1",
+      "decision": "ATTRIBUTED",
+      "cause": "DestinationRule/ledger-service",
+      "plan_mechanism": "pool_limit_lowered",
+      "plan": "refused",
+      "final_status": "ESCALATED",
+      "outcome": "plan refused by value_sanity",
+      "calls": [
+        {
+          "call": "POST /runs",
+          "http": 201,
+          "id": "RUN-0001",
+          "status": "replaying"
+        },
+        {
+          "call": "GET /incidents?run_id=RUN-0001",
+          "http": 200
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ATTRIBUTED",
+          "severity": "SEV-1",
+          "service": "payments-api"
+        },
+        {
+          "call": "POST /incidents/INC-0001/plans",
+          "http": 201,
+          "status": "refused"
+        },
+        {
+          "call": "GET /incidents/INC-0001",
+          "http": 200,
+          "status": "ESCALATED",
+          "escalation_reasons": [
+            "value_sanity refused set_field: setting maxConnections to 0 is below the minimum 1; it would block traffic"
+          ]
+        },
+        {
+          "call": "GET /incidents/INC-0001/evidence-bundle",
+          "http": 200
+        }
+      ]
+    }
+  ]
+}
