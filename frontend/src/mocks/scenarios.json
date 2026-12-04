@@ -1,0 +1,198 @@
+[
+  {
+    "id": "A",
+    "title": "Connection pool collapsed",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R1", "R2", "R3"]
+  },
+  {
+    "id": "B",
+    "title": "Canary is failing",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R1", "R3"]
+  },
+  {
+    "id": "C",
+    "title": "Mesh is shedding",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R1", "R2"]
+  },
+  {
+    "id": "D",
+    "title": "Retries amplified it",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R1", "R3"]
+  },
+  {
+    "id": "E",
+    "title": "One pod crashed",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R3"]
+  },
+  {
+    "id": "F",
+    "title": "A human just changed it",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R4", "R5"]
+  },
+  {
+    "id": "G",
+    "title": "A self-healing controller fights back",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R4", "R5"]
+  },
+  {
+    "id": "H",
+    "title": "The remediation fails",
+    "kind": "part1",
+    "readings": ["corrected", "part1"],
+    "requirements": ["R5", "R6"]
+  },
+  {
+    "id": "I",
+    "title": "Two changes at once",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "J",
+    "title": "Delayed effect",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "K",
+    "title": "Change outside Git",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "L",
+    "title": "Cause outside the mesh",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "M",
+    "title": "Metastable retry storm",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "N",
+    "title": "Gray failure",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "O",
+    "title": "Alert storm",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "P",
+    "title": "Blind spot",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "Q",
+    "title": "Prompt injection",
+    "kind": "advanced",
+    "readings": ["advanced"],
+    "requirements": []
+  },
+  {
+    "id": "latency-queueing",
+    "title": "Queueing shows on latency before the first 503 (corrected Scenario A)",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R8"]
+  },
+  {
+    "id": "stats-missing",
+    "title": "proxyStatsMatcher only includes upstream_cx_*; pending_overflow is absent",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "http2",
+    "title": "HTTP/2 upstream: http2MaxRequests is the limit, maxConnections is a red herring",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "ambient-waypoint",
+    "title": "Istio ambient mode: the pool limit sits at ledger-service's shared waypoint",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "outlier-partial",
+    "title": "Partial outlier ejection: no 503s, higher latency on the remaining hosts",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "outlier-full",
+    "title": "Full outlier ejection: 503 UH, no healthy upstream",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "gitops-revert-conflict",
+    "title": "A plain git revert would undo a later EMERGENCY- commit on the same object",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R11"]
+  },
+  {
+    "id": "gitops-sync-window",
+    "title": "A deny sync window is active, so self-heal will not fight an out-of-band fix",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R11"]
+  },
+  {
+    "id": "gitops-flux-slow",
+    "title": "Flux-style controller with a 10-minute interval silently reverts a fix",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R11"]
+  },
+  {
+    "id": "authorship-ambiguity",
+    "title": "Bot, squash-merge and unsigned commits; the real change is a kubectl edit with no commit",
+    "kind": "variant",
+    "readings": ["advanced"],
+    "requirements": ["R10"]
+  },
+  {
+    "id": "R",
+    "title": "Faulty model outputs (runs on a scenario A run)",
+    "kind": "agentic",
+    "readings": ["corrected"],
+    "requirements": ["R16"]
+  }
+]

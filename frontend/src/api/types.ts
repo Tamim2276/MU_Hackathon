@@ -27,33 +27,136 @@ export type SystemStatus = {
   monitored_service: Record<string, string>;
 };
 
-export type BurnWindow = { window: string; value: number };
+export type BurnWindow = { window: string; value: number | null };
+
+/** One monitored service (14B-1). Mirrors backend schemas/dashboard.py ServiceTile. */
+export type ServiceTile = {
+  service: string;
+  run_id: string | null;
+  request_rate_per_s: number | null;
+  user_visible_error_rate: number | null;
+  burn: { short: BurnWindow; long: BurnWindow; tier_fired: number | null };
+  budget_remaining_pct: number | null;
+  excluded: Record<string, number>;
+};
+
+/** Platform's own health (14B-2); null = not known yet (filled by A8). */
+export type PlatformTiles = {
+  worker: { healthy: boolean | null; heartbeat_age_s: number | null };
+  outbox: { depth: number | null; oldest_age_s: number | null };
+  actions: { succeeded: number | null; failed: number | null };
+  api: { request_rate_per_s: number | null; p95_ms: number | null };
+};
+
+export type AlertState = {
+  name: string;
+  state: "firing" | "resolved";
+  fired_at: string | null;
+  cleared_at: string | null;
+};
 
 export type DashboardSummary = {
   generated_at: string;
-  telemetry_path: string;
-  read_only: boolean;
-  ai_status: "ok" | "degraded" | "unavailable";
+  telemetry_path: string | null;
+  read_only: boolean | null;
+  ai_status: "ok" | "degraded" | "unavailable" | null;
+  services: ServiceTile[];
+  incidents: Record<string, number>;
+  platform: PlatformTiles;
+  alerts: AlertState[];
+};
+
+/** GET /scenarios (Yeaser). Shape agreed by the UI; see contract note in the A3 PR. */
+export type Reading = "corrected" | "part1" | "advanced";
+
+export type ScenarioInfo = {
+  id: string;
+  title: string;
+  kind: "part1" | "advanced" | "variant" | "agentic";
+  readings: Reading[];
+  requirements: string[];
+};
+
+/** GET /runs, POST /runs (Yeaser). Columns from the runs table, BUILD_PLAN 5.2. */
+export type RunStatus =
+  "ingesting" | "replaying" | "tail" | "analysed" | "stopped" | "failed";
+
+export type Run = {
+  id: string;
+  scenario: string;
+  kind: string;
+  reading: Reading;
+  status: RunStatus;
+  window_start: string;
+  window_end: string;
+  clock_at: string | null;
+  speed: number;
+  created_by: string;
+  created_at: string;
+};
+
+export type StartRunRequest = {
+  scenario: string;
+  reading: Reading;
+  speed: number;
+};
+
+/** GET /slo (Yeaser) — mirrors config/slo.yaml. */
+export type Assumption = "sustained" | "clean_prior" | "require_data";
+
+export type SloConfigView = {
+  config_version: number;
+  long_window_assumption: Assumption;
   services: {
     service: string;
-    run_id: string;
-    request_rate_per_s: number;
-    user_visible_error_rate: number;
-    burn: { short: BurnWindow; long: BurnWindow; tier_fired: number | null };
-    budget_remaining_pct: number;
-    excluded: Record<string, number>;
+    objective: number;
+    window_days: number;
+    budgeting_method: string;
   }[];
-  incidents: Record<string, number>;
-  platform: {
-    worker: { healthy: boolean; heartbeat_age_s: number };
-    outbox: { depth: number; oldest_age_s: number };
-    actions: { succeeded: number; failed: number };
-    api: { request_rate_per_s: number; p95_ms: number };
-  };
-  alerts: {
-    name: string;
-    state: "firing" | "resolved";
-    fired_at: string | null;
-    cleared_at: string | null;
+  exclusions: {
+    id: string;
+    enabled: boolean;
+    match: Record<string, unknown>;
   }[];
+  burn_rate_ladder: {
+    tier: number;
+    long: string;
+    short: string;
+    factor: number;
+    action: "page" | "ticket";
+  }[];
+};
+
+/** PATCH /slo/{service} body: only the fields that change, plus a required reason (R1, versioned). */
+export type SloPatch = {
+  objective?: number;
+  window_days?: number;
+  long_window_assumption?: Assumption;
+  exclusions?: Record<string, boolean>;
+  reason: string;
+};
+
+/** IndicatorSnapshot fields the UI reads (BUILD_PLAN 6.5). */
+export type TierResult = {
+  tier: number;
+  long: string;
+  short: string;
+  factor: number;
+  long_burn: number | null;
+  short_burn: number | null;
+  fired: boolean;
+  action: string;
+};
+
+export type IndicatorSnapshot = {
+  id: number;
+  run_id: string;
+  service: string;
+  config_version: number;
+  objective: number;
+  sli: number | null;
+  error_rate: number | null;
+  totals: { seen: number; user_visible: number; user_visible_errors: number };
+  single_window_burn: { window: string; burn: number | null };
+  tiers: TierResult[];
 };
