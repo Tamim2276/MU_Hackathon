@@ -19,7 +19,7 @@ export function Banners({
       {readOnly && (
         <div
           role="alert"
-          className="bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+          className="bg-red-700 px-6 py-2 text-sm font-semibold text-white"
         >
           READ-ONLY — analysis only, remediation disabled (audit store
           unreachable)
@@ -28,7 +28,7 @@ export function Banners({
       {telemetryBackup && (
         <div
           role="status"
-          className="bg-amber-500 px-4 py-2 text-sm text-slate-900"
+          className="bg-amber-500 px-6 py-2 text-sm text-slate-900"
         >
           Telemetry: backup path in use
         </div>
@@ -36,7 +36,7 @@ export function Banners({
       {mockData && (
         <div
           role="status"
-          className="bg-violet-700 px-4 py-2 text-sm font-semibold text-white"
+          className="bg-violet-700 px-6 py-2 text-sm font-semibold text-white"
         >
           MOCK DATA — sample responses from BUILD_PLAN 6.5, not the live
           platform
@@ -45,7 +45,7 @@ export function Banners({
       {aiDegraded && (
         <div
           role="status"
-          className="bg-amber-200 px-4 py-2 text-sm text-slate-900"
+          className="bg-amber-200 px-6 py-2 text-sm text-slate-900"
         >
           AI degraded — fallback model or rules answering; check each
           decision&apos;s source

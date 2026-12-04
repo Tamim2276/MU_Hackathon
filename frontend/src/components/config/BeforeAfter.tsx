@@ -45,7 +45,7 @@ export function BeforeAfter({
       </thead>
       <tbody>
         {rows.map(([label, b, a]) => (
-          <tr key={label} className="border-t border-slate-200">
+          <tr key={label} className="row-hover border-t border-slate-200">
             <td className="py-1">{label}</td>
             <td>{b}</td>
             <td className={a !== b ? "font-semibold text-emerald-700" : ""}>

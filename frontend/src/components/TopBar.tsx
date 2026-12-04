@@ -9,10 +9,12 @@ export function TopBar({
   version?: string;
 }) {
   return (
-    <header className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white">
+    <header className="flex items-center justify-between gap-4 bg-slate-900 px-6 py-4 text-white">
       <div className="flex items-baseline gap-3">
-        <span className="text-lg font-semibold">CHA-BAGAN OPS AI</span>
-        <span className="text-xs text-slate-300">
+        <span className="text-lg font-semibold tracking-tight">
+          CHA-BAGAN OPS AI
+        </span>
+        <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs text-slate-200">
           {instance && version
             ? `instance ${instance} · v${version}`
             : "API not connected"}
