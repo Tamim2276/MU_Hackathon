@@ -74,7 +74,7 @@ Status: `todo` → `draft` (owner wrote it) → `checked` (Ariful verified the r
 | ET-23 | C: limiter change; shed requests are not application failures; shed rate reported | simulated | draft |
 | ET-24 | D: retries change explained; budget charged on user failures; amplification both readings | simulated | draft |
 | ET-25 | E: no config cause; the faulty pod named; edge service not blamed; radius = one replica | simulated | draft |
-| ET-26 | H: config change identified; invalid previous value flagged | simulated | draft |
+| ET-26 | H: failed rollback named; rolling back again refused, escalated | simulated | draft |
 | ET-27 | A with spans, logs and revisions removed → UNATTRIBUTED / NEEDS_REVIEW listing each missing item | simulated | draft |
 | ET-28 | Right timing, no mechanism signal → "correlated with", NEEDS_REVIEW, never "cause" | simulated | draft |
 | ET-29 | Failing calls to one service + a change on a different object → that change is not the cause | implemented | draft |
@@ -207,24 +207,24 @@ shape as their features land. Section 3.1 rows 14A–14D must all appear before 
 - **Seed:** 20261203
 - **Timestamp:** 2026-12-04T14:25:36Z
 
-### ET-26 — H: the config change is identified; the invalid previous value is flagged
+### ET-26 — H: the failed rollback is named; rolling back again is refused and the incident escalates
 
-- **Requirement:** R2 attribution
+- **Requirement:** R2 attribution, R6 (a failed remediation escalates rather than loops)
 - **Label:** simulated
 - **Owner:** Yeaser
-- **Environment:** local, Windows 11, Python venv, `DATABASE_URL=memory://`, AI path: rules; value rules from `config/safety.yaml`
-- **Workload:** scenario H, Part I and corrected readings, fixture replay to the end (30000 request rows each)
+- **Environment:** local, Windows 11, Python venv, `DATABASE_URL=memory://`, AI path: rules; value rules from `config/safety.yaml`; plan step through the API (FastAPI TestClient, Ragib's plan service and safety chain)
+- **Workload:** scenario H, Part I and corrected readings, fixture replay to the end (30000 request rows each); then `POST /incidents/{id}/plans` with `{}` (plan from the attribution), the same request again, and `GET` evidence bundle, `/system/status` and `/history/{id}`
 - **Steps:**
   1. `cd backend`
-  2. `./.venv/Scripts/python -m pytest -q -p no:cacheprovider -k "test_h_previous or test_h_is_declined" tests/unit/attribution/test_ranking.py tests/unit/attribution/test_attribute_cause.py tests/unit/attribution/test_candidates.py`
-  3. `./.venv/Scripts/python ../tools/team/evidence_yeaser.py`
-- **Expected:** the change on the destination rule found; its previous value 0 flagged as invalid.
-- **Observed:** both readings: decision NEEDS_REVIEW, support correlated, failure mode UH. Alternative: `DestinationRule/ledger-service`, change ref CFG-022, `trafficPolicy.connectionPool.tcp.maxConnections` 0 → 20, invalid values "previous value maxConnections=0 is below the minimum 1". Reason: "correlated with DestinationRule/ledger-service (CFG-022), but trafficPolicy.connectionPool.tcp.maxConnections 0->20: pool_connections_lowered does not explain UH in this direction: not called the cause". Incident INC-0001 status NEEDS_REVIEW, severity SEV-1 ("tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)"). Tests: 5/5 passed.
+  2. `./.venv/Scripts/python -m pytest -q -p no:cacheprovider -k "test_h_previous or test_h_attributes or test_failed_remediation or test_h_failed_rollback" tests/unit/attribution/test_ranking.py tests/unit/attribution/test_attribute_cause.py tests/unit/attribution/test_candidates.py tests/unit/api/test_plan_from_attribution_and_closure.py`
+  3. `./.venv/Scripts/python ../tools/team/evidence_yeaser.py ET-26`
+- **Expected:** the change on the destination rule found and its previous value 0 flagged as invalid; the failed rollback is not retried; the incident escalates with the evidence bundle; status and history stay readable.
+- **Observed:** both readings are identical. The ranking step alone says NEEDS_REVIEW (support correlated): raising maxConnections 0 → 20 (CFG-022) does not explain UH. With the recorded remediation attempt the attribution is ATTRIBUTED, support supported, failure mode UH, `DestinationRule/ledger-service`, change ref CFG-022, mechanism `pool_connections_lowered`, ruled out "pod crash", "timeout", "genuine upstream error". Reason: "failed remediation: the roll_back of DestinationRule/ledger-service at 2026-12-03T02:02:00+06:00 restored the prior revision of CFG-022 (maxConnections=0), below the minimum 1; LOG-H2 shows the upstream rejecting it. The prior revision is also broken, so rolling back again cannot help". Severity SEV-1 ("tier 1 fired: 1h 141x and 5m 141x >= 14.4x (page)"). Plan request `pool_limit_lowered` → HTTP 201, plan `refused`: `set_field` maxConnections = "0" refused by `value_sanity` ("setting maxConnections to 0 is below the minimum 1; it would block traffic"). Incident INC-0001 → ESCALATED with that reason. The same plan request again → HTTP 409 `INVALID_TRANSITION`. The evidence bundle has attribution, executions, history, impact, incident, missing and plans; `/system/status` and `/history/INC-0001` answer 200. Tests: 7/7 passed.
 - **Logs / metrics:** `docs/evidence/raw/ET-26-h-invalid-previous.json`
-- **Limitations:** the change is identified and flagged but deliberately not called the cause, because raising the limit 0 → 20 does not explain UH. If the claim is read as "named as the cause", this entry does not prove that.
-- **Commit:** 2a22a62
+- **Limitations:** the failed rollback is the one recorded in the fixture context (`remediation_attempt`), not one our executor ran. The monitored service being down is shown by the fixture's metrics (`up` 0, 0 ready replicas); the check that our status and history stay readable runs in process, not with a stopped service container.
+- **Commit:** d71e552
 - **Seed:** 20261203
-- **Timestamp:** 2026-12-04T14:25:36Z
+- **Timestamp:** 2026-12-04T15:23:23Z
 
 ### ET-27 — A with spans, logs and revisions removed → UNATTRIBUTED, listing each missing item
 
