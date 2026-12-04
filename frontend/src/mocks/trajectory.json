@@ -1,0 +1,53 @@
+{
+  "run": {
+    "id": "AGR-0002",
+    "incident_id": "INC-0007",
+    "runtime": "langgraph",
+    "status": "waiting_human",
+    "steps": 7,
+    "tool_calls": 9,
+    "tokens_in": 5200,
+    "tokens_out": 900,
+    "wall_ms": 41000,
+    "budget": {
+      "max_agent_steps": 12,
+      "max_tool_calls": 30,
+      "max_tokens": 60000,
+      "max_wall_clock_seconds": 300
+    }
+  },
+  "steps": [
+    {
+      "step_no": 3,
+      "node": "investigate",
+      "tool": "query_logs",
+      "arguments": {
+        "service": "payments-api",
+        "window": "5m"
+      },
+      "model": "gemini-3.8-live",
+      "fallback_from": null,
+      "input_digest": "sha256:9f1…",
+      "reasoning_summary": "look for the proxy's reason for the 503s",
+      "result_summary": "2 lines, both 'reset reason: overflow'",
+      "result_refs": ["LOG-A1", "LOG-A2"],
+      "guardrails": [
+        {
+          "layer": "tool",
+          "guard": "allowlist",
+          "verdict": "allow",
+          "reason": "read tool"
+        },
+        {
+          "layer": "input",
+          "guard": "untrusted_wrap",
+          "verdict": "allow",
+          "reason": "no injection pattern"
+        }
+      ],
+      "duration_ms": 4100,
+      "tokens_in": 800,
+      "tokens_out": 120
+    }
+  ]
+}

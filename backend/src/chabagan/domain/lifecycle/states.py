@@ -35,6 +35,12 @@ class IncidentState:
     def decline_attribution(self, inc: Incident, by: Stamp, reason: str, missing: list[str]) -> None:
         self._refuse(S.NEEDS_REVIEW)
 
+    def confirm_attribution(self, inc: Incident, by: Stamp, note: str) -> None:
+        self._refuse(S.ATTRIBUTED)
+
+    def correct_attribution(self, inc: Incident, by: Stamp, payload: dict, rationale: str) -> None:
+        self._refuse(S.ATTRIBUTED)
+
     def ask_operator(self, inc: Incident, by: Stamp, question: str) -> None:
         self._refuse(S.NEEDS_REVIEW)
 
@@ -114,6 +120,19 @@ class NeedsReview(IncidentState):
 
 class Attributed(IncidentState):
     status = S.ATTRIBUTED
+
+    def confirm_attribution(self, inc: Incident, by: Stamp, note: str) -> None:
+        inc._record(E.ATTRIBUTION_CONFIRMED, by, note=note, payload={"attribution_id": inc.attribution_id})
+
+    def correct_attribution(self, inc: Incident, by: Stamp, payload: dict, rationale: str) -> None:
+        inc._record(
+            E.ATTRIBUTION_CORRECTED,
+            by,
+            note=rationale,
+            before=inc.attribution_id,
+            after=payload["attribution_id"],
+            payload=payload,
+        )
 
     def propose_plan(self, inc: Incident, by: Stamp, plan_id: str) -> None:
         inc._move(S.PLANNING, E.PLAN_PROPOSED, by, payload={"plan_id": plan_id})

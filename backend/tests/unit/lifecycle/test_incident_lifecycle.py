@@ -59,6 +59,16 @@ COMMANDS: dict[str, Command] = {
         ruled_out=["notification-config: no overflow on that path"],
         by=stamp("analysis", "system"),
     ),
+    "confirm_attribution": lambda i: i.confirm_attribution(note="matches the logs", by=stamp()),
+    "correct_attribution": lambda i: i.correct_attribution(
+        attribution_id="ATR-2",
+        object_name="payments-ledger-pool",
+        field="http1MaxPendingRequests",
+        value="10",
+        ruled_out=["notification-config: no overflow on that path"],
+        rationale="second field also changed",
+        by=stamp(),
+    ),
     "decline_attribution": lambda i: i.decline_attribution(
         reason="insufficient evidence", missing=["spans"], by=stamp("analysis", "system")
     ),
@@ -361,3 +371,13 @@ def test_from_history_rejects_a_stream_that_does_not_start_with_detection() -> N
     second = incident.pending_events[1]
     with pytest.raises(ValueError, match="incident_detected"):
         Incident.from_history([second])
+
+
+def test_confirm_and_correct_keep_status_and_track_the_current_attribution() -> None:
+    incident = incident_in(S.ATTRIBUTED)
+    COMMANDS["confirm_attribution"](incident)
+    COMMANDS["correct_attribution"](incident)
+    assert incident.status is S.ATTRIBUTED
+    assert incident.attribution_id == "ATR-2"
+    last = incident.pending_events[-1]
+    assert (last.event_type, last.before, last.after) == (EventType.ATTRIBUTION_CORRECTED, "ATR-1", "ATR-2")
