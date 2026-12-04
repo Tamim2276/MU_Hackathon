@@ -350,3 +350,38 @@ def test_timeout_loop_is_discovered() -> None:
     from chabagan.entrypoints.worker.main import discover
 
     assert "approval_timeouts" in [loop.name for loop in discover(set())]
+
+
+def test_execute_action_over_http_202_then_200(client: TestClient, attributed: str) -> None:
+    body = {
+        "mechanism": "pool_limit_lowered",
+        "target": "DestinationRule/ledger-service",
+        "target_service": "ledger-service",
+        "changes": [
+            {"field": "trafficPolicy.connectionPool.tcp.maxConnections", "previous": "200", "current": "20"}
+        ],
+    }
+    plan = client.post(f"/incidents/{attributed}/plans", json=body, headers=SRE).json()
+    act = plan["actions"][0]
+    client.post(
+        f"/incidents/{attributed}/approvals",
+        headers=SRE,
+        json={"plan_id": plan["id"], "decision": "approved", "args_hash": act["args_hash"]},
+    )
+    url = f"/incidents/{attributed}/actions"
+    missing = client.post(url, json={"action_id": act["id"]}, headers=SRE)
+    assert (missing.status_code, missing.json()["error"]) == (422, "VALIDATION_FAILED")
+    assert "Idempotency-Key" in missing.json()["message"]
+    keyed = {**SRE, "Idempotency-Key": "ui-uuid-1"}
+    first = client.post(url, json={"action_id": act["id"]}, headers=keyed)
+    again = client.post(url, json={"action_id": act["id"]}, headers=keyed)
+    assert (first.status_code, again.status_code) == (202, 200)
+    assert again.json() == first.json()
+    assert (
+        client.post(
+            url, json={"action_id": act["id"]}, headers={**MANAGER, "Idempotency-Key": "k"}
+        ).status_code
+        == 403
+    )
+    executions = client.get(f"/incidents/{attributed}/executions").json()
+    assert [e["status"] for e in executions] == ["queued"]

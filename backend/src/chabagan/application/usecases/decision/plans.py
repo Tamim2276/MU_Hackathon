@@ -15,7 +15,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from chabagan.application.ports.uow import UnitOfWork
+from chabagan.application.usecases.decision.actions import EXECUTE_TOPIC, request_hash
 from chabagan.domain.lifecycle import Incident, Stamp
+from chabagan.domain.remediation.execution import Execution
 from chabagan.domain.safety import (
     Approval,
     ApprovalRecord,
@@ -37,6 +39,11 @@ from chabagan.domain.shared.errors import ApprovalMissing, InvalidTransition, No
 
 APPROVER_ROLES = "sre_oncall or platform_engineer"
 _REVERSIBILITY_DEFAULT = "operator-edited action; undo by applying the previous values"
+
+
+def _redraft(action: PlannedAction) -> PlannedAction:
+    """The same step, as a fresh draft for a new plan version (no id, no verdicts yet)."""
+    return replace(action, id="", verdicts=(), decision="pending", status="proposed")
 
 
 class Clock(Protocol):
@@ -173,8 +180,31 @@ class PlanService:
                 incident.request_approval(action_id=primary.id, by=by)
             return replace(plan, status="awaiting_approval", approval_requested_at=self._wall())
         incident.execute_without_approval(action_id=primary.id, autonomy_level="L3", by=by)
+        key = f"auto-{plan.id}-{primary.id}"  # one execution per plan step, however often this runs
+        execution_id = uow.ids.next("EXE")
+        uow.executions.add(
+            Execution(
+                id=execution_id,
+                context_kind="incident",
+                context_id=incident.id,
+                action_id=primary.id,
+                idempotency_key=key,
+                request_hash=request_hash(incident.id, {"action_id": primary.id}),
+                actor=by.actor,
+                status="queued",
+                adapter="simulated_cluster",
+                queued_at=by.at,
+            )
+        )
         uow.outbox.enqueue(
-            "execute", primary.id, {"incident_id": incident.id, "plan_id": plan.id, "action_id": primary.id}
+            EXECUTE_TOPIC,
+            key,
+            {
+                "execution_id": execution_id,
+                "incident_id": incident.id,
+                "plan_id": plan.id,
+                "action_id": primary.id,
+            },
         )
         return replace(plan, status="approved")
 
@@ -264,9 +294,7 @@ class PlanService:
                         action.id, approver_role=APPROVER_ROLES, current_status=incident.status.value
                     )
                 else:
-                    incident.approve(action_id=action.id, note=rationale, by=by)
-                    payload = {"incident_id": incident.id, "plan_id": plan.id, "action_id": action.id}
-                    uow.outbox.enqueue("execute", action.id, payload)
+                    incident.approve(action_id=action.id, note=rationale, by=by)  # execution: POST /actions
                     plan = replace(plan, status="approved")
             uow.plans.save(plan)
             self._save(uow, incident, saved)
@@ -317,6 +345,65 @@ class PlanService:
             else:  # an edited plan always waits for a fresh human approval
                 plan = replace(plan, status="awaiting_approval", approval_requested_at=self._wall())
             uow.plans.save(replace(old, status="superseded"))
+            uow.plans.save(plan)
+            self._save(uow, incident, saved)
+            return plan
+
+    def replan(
+        self, incident_id: str, *, symptom_persists: bool, reason: str, actor: str = "planner"
+    ) -> Plan | None:
+        """After a failed verification (incident back in PLANNING): a new plan version without any
+        step already tried (the same revert is never proposed twice). Cause removed but symptom
+        persists (M) -> held shed_load on the symptom service. Nothing untried -> ESCALATED."""
+        with self.uow_factory() as uow:
+            incident, saved = self._load(uow, incident_id)
+            if incident.status.value != "PLANNING":
+                raise InvalidTransition(current=incident.status.value, attempted="replan")
+            plans = uow.plans.for_incident(incident_id)
+            tried_ids = {e.action_id for e in uow.executions.for_context(incident_id) if e.status != "queued"}
+            tried = {a.args_hash for p in plans for a in p.actions if a.id in tried_ids}
+            by = Stamp(actor=actor, role="system", at=self._clock.now(incident.run_id))
+            if symptom_persists:
+                inp = PlanInput(
+                    Mechanism.METASTABLE_STORM,
+                    incident.service,
+                    f"service/{incident.service}",
+                    incident.service,
+                    [],
+                )
+                drafts = build_actions(inp, self._config)
+            else:
+                drafts = [_redraft(a) for a in (plans[-1].actions if plans else ())]
+            remaining = [a for a in drafts if a.args_hash not in tried and a.type != "escalate"]
+            if not remaining:
+                incident.escalate(reason=f"{reason}; no untried remediation left", by=by)
+                for old in plans:
+                    if old.status in ("approved", "awaiting_approval", "proposed"):
+                        uow.plans.save(replace(old, status="superseded"))
+                self._save(uow, incident, saved)
+                return None
+            keep = remaining + [a for a in drafts if a.type == "escalate"]
+            drafts = [a.with_order(n) for n, a in enumerate(keep, start=1)]
+            validate_plan(drafts, symptom_service=incident.service)
+            new_id = uow.ids.next("PLAN")
+            incident.edit_plan(new_plan_id=new_id, rationale=reason, by=by)
+            actions = [self._evaluate(uow, incident, a, new_id) for a in self._with_ids(uow, drafts)]
+            previous = plans[-1] if plans else None
+            plan = Plan(
+                new_id,
+                incident.id,
+                (previous.version + 1) if previous else 1,
+                tuple(actions),
+                "proposed",
+                actor,
+                by.at,
+                reason,
+                previous.id if previous else None,
+            )
+            plan = self._act_on_primary(uow, incident, plan, by)
+            for old in plans:
+                if old.status in ("approved", "awaiting_approval", "proposed"):
+                    uow.plans.save(replace(old, status="superseded"))
             uow.plans.save(plan)
             self._save(uow, incident, saved)
             return plan

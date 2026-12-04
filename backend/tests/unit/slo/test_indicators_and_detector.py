@@ -179,6 +179,7 @@ def test_snapshot_dto_shape_matches_plan_6_5(client: TestClient, container) -> N
 
 
 def test_a_opens_one_sev1_incident_across_many_ticks(container) -> None:
+    container.provide("incident_command", lambda c: c.get("incident_sink_fallback"))  # the stand-in sink
     run_id = _replay_to_end(container, "A")
     sink = container.get("incident_sink_fallback")
     burn = [d for d in container.get("detections").list(run_id) if d.kind == "burn"]

@@ -48,6 +48,7 @@ def _attribution_args(a: Any) -> dict[str, Any]:
     change = _field(a, "changes")[0]
     return {
         "attribution_id": _field(a, "id"),
+        "object_kind": _field(a, "object_kind"),
         "object_name": _field(a, "object_name"),
         "field": _field(change, "field"),
         "value": str(_field(change, "current")),
@@ -175,6 +176,7 @@ class IncidentService:
                 level=_field(severity, "level"),
                 reason=_field(severity, "reason"),
                 impact=_as_dict(impact),
+                impact_severity=_field(severity, "impact_severity"),
                 by=by,
             ),
         )

@@ -3,7 +3,7 @@ human_change_hold_minutes: 30
 emergency_pattern: "^EMERGENCY-"
 max_blast_radius: { services: 1 }
 max_remediation_attempts: 2
-verification: { hold_ticks: 3 }
+verification: { hold_ticks: 3, tick_seconds: 30, timeout_seconds: 600, worse_factor: 1.1 }   # 4.13, scenario time
 guards: [human_recency, emergency_record, self_heal_owner, sync_window, idempotency, blast_radius, value_sanity, autonomy, approval]
 value_rules:
   "trafficPolicy.connectionPool.tcp.maxConnections": { min: 1 }

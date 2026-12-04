@@ -70,7 +70,9 @@ def test_outbox_claim_done_and_retry(session: Session) -> None:
     outbox.enqueue("remediation", "ACT-2", {"n": 2})
     [first] = outbox.claim("worker-a", limit=1)
     assert (first.key, first.attempts, dict(first.payload)) == ("ACT-1", 1, {"n": 1})
-    assert [m.key for m in outbox.claim("worker-b", limit=5)] == ["ACT-2"]
+    [second] = outbox.claim("worker-b", limit=5)
+    assert second.key == "ACT-2"
+    outbox.done(second.id)  # otherwise its lease expires and it is offered again
     assert outbox.claim("worker-c", limit=5) == []
 
     outbox.fail(first.id, "cluster busy", retry_in_seconds=30)

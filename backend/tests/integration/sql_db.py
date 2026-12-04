@@ -24,6 +24,9 @@ RAGIB_TABLES = (
     "plan_actions",
     "approvals",
     "plans",
+    "executions",
+    "world_objects",
+    "world_applied_keys",
     "demo_users",
     "system_settings",
 )

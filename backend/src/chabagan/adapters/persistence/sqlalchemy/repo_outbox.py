@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from chabagan.adapters.persistence.sqlalchemy.models.incidents import OutboxRow
@@ -43,14 +43,18 @@ class SqlOutbox:
         )
         self._s.flush()
 
-    def claim(self, worker_id: str, limit: int) -> list[OutboxMessage]:
+    def claim(
+        self, worker_id: str, limit: int, topics: frozenset[str] | None = None, lease_seconds: int = 60
+    ) -> list[OutboxMessage]:
         now = self._now()
+        free = or_(
+            OutboxRow.locked_by.is_(None), OutboxRow.locked_at <= now - timedelta(seconds=lease_seconds)
+        )
+        query = select(OutboxRow).where(OutboxRow.done_at.is_(None), free, OutboxRow.available_at <= now)
+        if topics is not None:
+            query = query.where(OutboxRow.topic.in_(topics))
         rows = self._s.scalars(
-            select(OutboxRow)
-            .where(OutboxRow.done_at.is_(None), OutboxRow.locked_by.is_(None), OutboxRow.available_at <= now)
-            .order_by(OutboxRow.id)
-            .limit(limit)
-            .with_for_update(skip_locked=True)
+            query.order_by(OutboxRow.id).limit(limit).with_for_update(skip_locked=True)
         ).all()
         for row in rows:
             row.locked_by = worker_id
@@ -74,3 +78,11 @@ class SqlOutbox:
             row.last_error = error
             row.available_at = self._now() + timedelta(seconds=retry_in_seconds)
             self._s.flush()
+
+    def backlog(self) -> tuple[int, datetime | None]:
+        depth, oldest = self._s.execute(
+            select(func.count(OutboxRow.id), func.min(OutboxRow.created_at)).where(
+                OutboxRow.done_at.is_(None)
+            )
+        ).one()
+        return int(depth), oldest

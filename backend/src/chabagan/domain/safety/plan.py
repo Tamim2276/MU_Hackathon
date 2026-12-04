@@ -26,6 +26,7 @@ class Verdict:
     guard: str
     outcome: str  # "pass" | "hold" | "refuse"
     reason: str
+    facts: Mapping[str, Any] = field(default_factory=dict)  # structured details, e.g. who changed it and when
 
 
 @dataclass(frozen=True)

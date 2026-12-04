@@ -64,6 +64,7 @@ class SafetyConfig:
     emergency_pattern: str = "^EMERGENCY-"
     max_blast_radius_services: int = 1
     max_remediation_attempts: int = 2
+    verification: Mapping[str, Any] = field(default_factory=dict)  # hold_ticks, tick_seconds, ...
     guards: tuple[str, ...] = ()
     value_rules: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     actions: Mapping[str, ActionSpec] = field(default_factory=dict)
@@ -76,6 +77,7 @@ class SafetyConfig:
             emergency_pattern=str(raw.get("emergency_pattern", "^EMERGENCY-")),
             max_blast_radius_services=int((raw.get("max_blast_radius") or {}).get("services", 1)),
             max_remediation_attempts=int(raw.get("max_remediation_attempts", 2)),
+            verification=dict(raw.get("verification") or {}),
             guards=tuple(raw.get("guards") or ()),
             value_rules={k: dict(v) for k, v in (raw.get("value_rules") or {}).items()},
             actions=actions,

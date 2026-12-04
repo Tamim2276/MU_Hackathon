@@ -36,7 +36,10 @@ def _action_row(plan_id: str, a: PlannedAction) -> PlanActionRow:
         out_of_band=a.out_of_band,
         allowlisted=a.allowlisted,
         target_service=a.target_service,
-        verdicts=[{"guard": v.guard, "outcome": v.outcome, "reason": v.reason} for v in a.verdicts],
+        verdicts=[
+            {"guard": v.guard, "outcome": v.outcome, "reason": v.reason, "facts": _jsonable(dict(v.facts))}
+            for v in a.verdicts
+        ],
         decision=a.decision,
         status=a.status,
     )

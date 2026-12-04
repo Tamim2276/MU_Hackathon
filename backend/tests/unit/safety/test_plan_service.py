@@ -160,7 +160,7 @@ def test_approval_with_exact_hash_executes_and_queues(uow_factory, config, wall,
     assert done.status == "approved" and done.primary.decision == "allow"
     assert incidents.get(iid)["status"] == "EXECUTING"
     with uow_factory() as uow:
-        assert [m.key for m in uow.outbox.claim("w", 5)] == ["ACT-0001"]
+        assert uow.outbox.claim("w", 5) == []  # the executor (POST /actions) queues the effect, not approval
 
 
 def test_et62_approval_for_other_hash_is_approval_missing(uow_factory, config, wall, incidents) -> None:

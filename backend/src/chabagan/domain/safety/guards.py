@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from chabagan.domain.safety.context import GuardContext, principal_kind
 from chabagan.domain.safety.levels import AutonomyLevel, IdempotencyClass
@@ -25,8 +25,8 @@ class Guard:
     def passed(self, reason: str) -> Verdict:
         return Verdict(self.name, "pass", reason)
 
-    def hold(self, reason: str) -> Verdict:
-        return Verdict(self.name, "hold", reason)
+    def hold(self, reason: str, **facts: Any) -> Verdict:
+        return Verdict(self.name, "hold", reason, facts)
 
     def refuse(self, reason: str) -> Verdict:
         return Verdict(self.name, "refuse", reason)
@@ -57,7 +57,9 @@ class HumanRecency(Guard):
         if age < limit * 60:
             return self.hold(
                 f"{change.author} (human) changed it {_minutes(age)} min ago (< {limit} min); "
-                "it may be deliberate"
+                "it may be deliberate",
+                principal=change.author,
+                changed_at=change.changed_at.isoformat(),
             )
         return self.passed(f"{change.author} (human) changed it {_minutes(age)} min ago (>= {limit} min)")
 

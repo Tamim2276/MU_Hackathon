@@ -7,11 +7,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
+from chabagan.adapters.persistence.memory.world import InMemoryWorldState
 from chabagan.adapters.reasoning.rules import RulesReasoning
+from chabagan.adapters.remediation.simulated_cluster import SimulatedCluster
 from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
+from chabagan.application.usecases.decision.actions import ActionExecutor
+from chabagan.application.usecases.decision.controller_sim import ControllerSimulator
+from chabagan.application.usecases.decision.dispatch import Dispatcher
 from chabagan.application.usecases.decision.incidents import IncidentService
-from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
+from chabagan.application.usecases.decision.plans import AutonomyPolicy, GuardFacts, NoFacts, PlanService
+from chabagan.application.usecases.decision.status import DecisionStatus
+from chabagan.application.usecases.decision.target_facts import PlatformFacts
+from chabagan.application.usecases.decision.verify import Verifier
+from chabagan.domain.remediation.verification import VerificationConfig
 from chabagan.domain.safety import SafetyConfig
 
 MEMORY_URL_PREFIX = "memory"
@@ -22,6 +31,14 @@ class WallClock:
 
     def now(self, run_id: str | None = None) -> datetime:
         return datetime.now(UTC)
+
+
+def _guard_facts(c: Any) -> GuardFacts:
+    """Real target facts once Yeaser's platform context and change events are registered."""
+    try:
+        return PlatformFacts(c.get("platform_context"), c.get("change_query"), c.get("decision_clock"))
+    except KeyError:
+        return NoFacts()
 
 
 def _uow_factory(settings: Any) -> Callable[[], UnitOfWork]:
@@ -39,23 +56,58 @@ def _uow_factory(settings: Any) -> Callable[[], UnitOfWork]:
     return SqlUnitOfWork.factory(engine)
 
 
+def _fail_closed(factory: Callable[[], UnitOfWork], settings: Any) -> Callable[[], UnitOfWork]:
+    """FAULT_AUDIT_STORE_DOWN=1 (test/demo only): the audit trail refuses writes, so nothing executes."""
+    if getattr(settings, "fault_audit_store_down", False):
+        from chabagan.adapters.persistence.fault import audit_store_down
+
+        return audit_store_down(factory)
+    return factory
+
+
 def _yaml(settings: Any, name: str) -> dict[str, Any]:
     import yaml
 
     return yaml.safe_load((settings.config_path / name).read_text()) or {}
 
 
+class ScenarioOrWallClock:
+    """Scenario time for a run the scenario clock knows; wall time otherwise (never a 500)."""
+
+    def __init__(self, scenario: Any) -> None:
+        self._scenario = scenario
+        self._wall = WallClock()
+
+    def now(self, run_id: str | None = None) -> datetime:
+        try:
+            return self._scenario.now(run_id)
+        except KeyError:  # an incident whose run is unknown to this clock (e.g. seeded by hand)
+            return self._wall.now(run_id)
+
+
 def _clock(c: Any) -> Any:
     """Yeaser's scenario clock when it is registered (replays get scenario time), else the wall clock."""
     try:
-        return c.get("clock")
+        return ScenarioOrWallClock(c.get("clock"))
     except KeyError:
         return WallClock()
 
 
+def _world(settings: Any) -> Any:
+    if settings.database_url.startswith(MEMORY_URL_PREFIX):
+        return InMemoryWorldState()
+    from chabagan.adapters.persistence.sqlalchemy.base import create_all, make_engine, make_session_factory
+    from chabagan.adapters.persistence.sqlalchemy.repo_world import SqlWorldState
+
+    engine = make_engine(settings.database_url)
+    create_all(engine)
+    return SqlWorldState(make_session_factory(engine))
+
+
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", _clock)
-    container.provide("uow_factory", lambda c: _uow_factory(settings))
+    container.provide("uow_factory", lambda c: _fail_closed(_uow_factory(settings), settings))
+    container.provide("decision_status", lambda c: DecisionStatus(c.get("uow_factory")))
     container.provide(
         "incident_service", lambda c: IncidentService(c.get("uow_factory"), c.get("decision_clock"))
     )
@@ -71,9 +123,43 @@ def register(container: Any, settings: Any) -> None:
             approval_timeout_minutes=int(
                 c.get("agent_config").get("approvals", {}).get("timeout_minutes", 10)
             ),
+            facts=c.get("guard_facts"),
         ),
     )
     container.provide(
         "guarded_reasoning",
         lambda c: GuardedReasoning([RulesReasoning()], c.get("agent_config").get("injection_patterns", [])),
+    )
+    container.provide(
+        "action_executor", lambda c: ActionExecutor(c.get("uow_factory"), c.get("decision_clock"))
+    )
+    # names Yeaser's wiring reads when present (his replay seeds the world; his detector opens incidents)
+    container.provide("world_state", lambda c: _world(settings))
+    # Yeaser's detector, attribution and impact loops write incidents through this name
+    container.provide_default("incident_command", lambda c: c.get("incident_service"))
+    container.provide("remediation", lambda c: SimulatedCluster(c.get("world_state")))
+    container.provide(
+        "dispatcher",
+        lambda c: Dispatcher(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),
+    )
+    container.provide("guard_facts", _guard_facts)
+    container.provide(
+        "verifier",
+        lambda c: Verifier(
+            c.get("uow_factory"),
+            c.get("indicator_evaluator"),  # Yeaser's, on the tail telemetry
+            c.get("world_state"),
+            c.get("remediation"),
+            c.get("plan_service"),
+            VerificationConfig.from_mapping(
+                c.get("safety_config").verification, c.get("safety_config").max_remediation_attempts
+            ),
+            c.get("decision_clock"),
+        ),
+    )
+    container.provide(
+        "controller_sim",
+        lambda c: ControllerSimulator(
+            c.get("uow_factory"), c.get("world_state"), c.get("guard_facts"), c.get("decision_clock")
+        ),
     )

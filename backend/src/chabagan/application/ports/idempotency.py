@@ -18,6 +18,8 @@ class IdempotencyStore(Protocol):
     def get(self, key: str) -> StoredResponse | None: ...
     # Unique and race-safe. Same key + same request: keeps the first response.
     # Same key + different request: raises IdempotencyKeyReused.
-    def put(self, key: str, scope: str, request_hash: str, response: StoredResponse) -> None: ...
+    def put(
+        self, key: str, scope: str, request_hash: str, response: StoredResponse
+    ) -> bool: ...  # True: inserted now
     # Stores the execution result once applied, so a replay returns the final outcome (6.4).
     def update(self, key: str, response: StoredResponse) -> None: ...

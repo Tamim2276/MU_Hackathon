@@ -18,7 +18,7 @@ FLAGS = ("UO", "UH", "UT", "URX", "UC", "RL")
 _TEXT_RULES = (
     (re.compile(r"overflow", re.I), "UO"),
     (re.compile(r"no healthy upstream", re.I), "UH"),
-    (re.compile(r"retry.?limit", re.I), "URX"),
+    (re.compile(r"retr(?:y|ies)[ _-]?(?:limit|exhaust)", re.I), "URX"),  # "retry exhausted" (D)
     (re.compile(r"timeout|timed out", re.I), "UT"),
     (re.compile(r"connection termination|reset", re.I), "UC"),
     (re.compile(r"rate.?limit", re.I), "RL"),
