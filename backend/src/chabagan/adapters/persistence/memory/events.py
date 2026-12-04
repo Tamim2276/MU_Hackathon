@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Mapping
 from typing import Any
 
 from chabagan.application.ports.events import ConcurrencyConflict, StoreUnavailable
@@ -14,6 +15,8 @@ def _mentions(value: Any, record_id: str) -> bool:
         return value == record_id
     if isinstance(value, list | tuple):
         return any(_mentions(v, record_id) for v in value)
+    if isinstance(value, Mapping):
+        return any(_mentions(v, record_id) for v in value.values())
     return False
 
 
@@ -53,6 +56,6 @@ class InMemoryEventStore:
             e
             for stream in self._streams.values()
             for e in stream
-            if e.record_id == record_id or any(_mentions(v, record_id) for v in e.payload.values())
+            if e.record_id == record_id or _mentions(e.payload, record_id)
         ]
         return sorted(found, key=lambda e: (e.at, e.id))

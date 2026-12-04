@@ -1,8 +1,8 @@
-"""EventStore contract. Every adapter (in-memory now, PostgreSQL in R2 S2) must pass these tests."""
+"""EventStore contract. Every adapter (in-memory and PostgreSQL) must pass these tests."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -13,12 +13,17 @@ from chabagan.domain.shared.events import DomainEvent, EventType
 
 T0 = datetime(2026, 5, 2, 2, 0, tzinfo=UTC)
 
-FACTORIES: dict[str, Callable[[], EventStore]] = {"memory": InMemoryEventStore}
 
+@pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.integration)])
+def store(request: pytest.FixtureRequest) -> Iterator[EventStore]:
+    if request.param == "memory":
+        yield InMemoryEventStore()
+        return
+    from chabagan.adapters.persistence.sqlalchemy.repo_events import SqlEventStore
+    from tests.integration.sql_db import clean_session
 
-@pytest.fixture(params=list(FACTORIES), ids=list(FACTORIES))
-def store(request: pytest.FixtureRequest) -> EventStore:
-    return FACTORIES[request.param]()
+    with clean_session() as session:
+        yield SqlEventStore(session)
 
 
 def ev(record_id: str, n: int = 0, **payload: str) -> DomainEvent:
@@ -75,6 +80,24 @@ def test_history_finds_events_by_record_id_or_by_an_id_in_the_payload(store: Eve
 
 def test_probe_reports_availability(store: EventStore) -> None:
     store.probe()  # healthy: no error
+
+
+def test_nested_payload_ids_and_json_values_round_trip(store: EventStore) -> None:
+    event = DomainEvent(
+        event_type=EventType.CAUSE_ATTRIBUTED,
+        at=T0,
+        actor="analysis",
+        role="system",
+        record_id="INC-1",
+        before="ATTRIBUTING",
+        after="ATTRIBUTED",
+        payload={"ruled_out": ["CFG-021"], "impact": {"rate": 0.142, "change": "CFG-014"}},
+    )
+    store.append("INC-1", [event], expected_version=0)
+    [loaded] = store.load("INC-1")
+    assert loaded.to_domain() == event
+    assert [e.record_id for e in store.history("CFG-021")] == ["INC-1"]
+    assert [e.record_id for e in store.history("CFG-014")] == ["INC-1"]
 
 
 def test_memory_store_can_simulate_an_outage() -> None:
