@@ -388,3 +388,65 @@ export type AttributionDecisionBody = {
     ruled_out?: RuledOut[];
   };
 };
+
+/** GET /history/{id} entry (Ragib, schemas/history.py). `payload` carries event details. */
+export type HistoryEntry = {
+  id: number;
+  stream_id: string;
+  seq: number;
+  event_type: string;
+  at: string;
+  actor: string;
+  role: string | null;
+  record_id?: string | null;
+  note: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  payload?: Record<string, unknown>;
+};
+
+/** Impact as recorded in the impact_assessed event (Yeaser, domain/impact/impact.py). */
+export type BlastRadius = {
+  services: string[];
+  routes: string[];
+  pods: string[];
+  merchants: string[];
+  callers: string[];
+  /** Failing services users never reach: reported, not counted in the radius. */
+  off_edge: string[];
+};
+
+export type Amplification = {
+  rq_total: number | null;
+  rq_retry: number | null;
+  part1_factor: number | null;
+  failed_attempt_rate: number | null;
+  attempts_per_failed_request: number | null;
+  load_amplification: number | null;
+  method: string;
+};
+
+export type Impact = {
+  user_visible_requests: number;
+  user_visible_errors: number;
+  user_visible_rate: number | null;
+  internal_rate: number | null;
+  attempts: number;
+  failed_attempts: number;
+  amplification: Amplification;
+  radius: BlastRadius;
+  counters: string[];
+  excluded: Record<string, number>;
+};
+
+/** The latest assessment pulled out of the history: level, reason, impact, when, by whom. */
+export type ImpactAssessment = {
+  level: string | null;
+  reason: string;
+  impact: Impact;
+  at: string;
+  actor: string;
+};
+
+/** PATCH /incidents/{id} to change severity (needs a reason, permission change_severity). */
+export type SeverityPatch = { severity: string; reason: string };

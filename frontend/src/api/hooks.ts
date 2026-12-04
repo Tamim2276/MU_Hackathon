@@ -8,6 +8,8 @@ import type {
   AttributionDecisionBody,
   ChangeEvent,
   EvidenceLookup,
+  HistoryEntry,
+  SeverityPatch,
   DashboardSummary,
   IncidentDetail,
   IncidentSummary,
@@ -119,6 +121,28 @@ export function useDecideAttribution(incidentId: string) {
           body,
         },
       ),
+    onSuccess: () => client.invalidateQueries(),
+  });
+}
+
+/** GET /history/{id} — the incident's event history (Impact tab reads impact_assessed from it). */
+export function useHistory(recordId: string) {
+  return useApiGet<HistoryEntry[]>(`/history/${encodeURIComponent(recordId)}`, {
+    refetchMs: 5000,
+  });
+}
+
+/** PATCH /incidents/{id} {severity, reason} — change severity with a reason (change_severity). */
+export function useChangeSeverity(incidentId: string) {
+  const { role } = useRole();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SeverityPatch) =>
+      apiFetch<unknown>(`/incidents/${encodeURIComponent(incidentId)}`, {
+        role,
+        method: "PATCH",
+        body,
+      }),
     onSuccess: () => client.invalidateQueries(),
   });
 }

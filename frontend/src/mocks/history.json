@@ -26,5 +26,58 @@
     "after": {
       "snapshot_id": 40
     }
+  },
+  {
+    "id": 103,
+    "stream_id": "INC-0007",
+    "seq": 3,
+    "event_type": "impact_assessed",
+    "at": "2026-12-02T20:04:45Z",
+    "actor": "impact-assessor",
+    "role": "system",
+    "record_id": "INC-0007",
+    "note": "tier 1 fired: 1h 142x and 5m 142x >= 14.4x (assumption: sustained)",
+    "before": null,
+    "after": {
+      "severity": "SEV-1"
+    },
+    "payload": {
+      "reason": "tier 1 fired: 1h 142x and 5m 142x >= 14.4x (assumption: sustained)",
+      "impact": {
+        "user_visible_requests": 30000,
+        "user_visible_errors": 4260,
+        "user_visible_rate": 0.142,
+        "internal_rate": 0.142,
+        "attempts": 30000,
+        "failed_attempts": 4260,
+        "amplification": {
+          "rq_total": 30000,
+          "rq_retry": 0,
+          "part1_factor": 1.0,
+          "failed_attempt_rate": 0.142,
+          "attempts_per_failed_request": 1.0,
+          "load_amplification": 1.0,
+          "method": "no retries configured"
+        },
+        "radius": {
+          "services": ["payments-api"],
+          "routes": [
+            "/v1/payments/charge",
+            "/v1/payments/status",
+            "/v1/payments/refund"
+          ],
+          "pods": [],
+          "merchants": [],
+          "callers": [],
+          "off_edge": []
+        },
+        "counters": ["MET-A4"],
+        "excluded": {
+          "canary-route": 0,
+          "mesh-local-rate-limit": 0,
+          "retried-attempt": 0
+        }
+      }
+    }
   }
 ]

@@ -8,6 +8,7 @@ import { useIncident, useRuns } from "@/api/hooks";
 import { describeError } from "@/components/Toast";
 
 import { CauseTab } from "./CauseTab";
+import { ImpactTab } from "./ImpactTab";
 import { IncidentHeader } from "./IncidentHeader";
 import { OverviewTab } from "./OverviewTab";
 
@@ -73,11 +74,7 @@ export function IncidentDetailView({ id }: { id: string }) {
         {tab === "Cause" && (
           <CauseTab incidentId={inc.id} status={inc.status} />
         )}
-        {tab === "Impact" && (
-          <p className="card text-sm text-slate-700">
-            Impact tab — next part (A4 S5).
-          </p>
-        )}
+        {tab === "Impact" && <ImpactTab incident={inc} />}
       </div>
     </div>
   );
