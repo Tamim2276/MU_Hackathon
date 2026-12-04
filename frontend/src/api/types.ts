@@ -272,3 +272,119 @@ export type IncidentDetail = {
   updated_at: string | null;
   closed_at: string | null;
 };
+
+/** One evidence item of an attribution (Yeaser, domain/attribution/evidence.py). */
+export type EvidenceItem = {
+  kind: "metric" | "log" | "span" | "change" | "query";
+  ref: string | null;
+  label: string;
+  query: string;
+  role: "supports" | "rules_out" | "gap";
+  value?: number | null;
+  about?: string | null;
+};
+
+export type FieldChange = {
+  field: string;
+  previous: string | null;
+  current: string | null;
+};
+
+export type RuledOut = {
+  candidate: string;
+  reason: string;
+  evidence_refs: string[];
+};
+
+/** GET /evidence?incident_id= and GET /attributions/{id} (Yeaser, Attribution dataclass as JSON). */
+export type Attribution = {
+  id: string | null;
+  incident_id: string;
+  run_id: string;
+  status: "proposed" | "confirmed" | "corrected" | "declined";
+  decision: "ATTRIBUTED" | "NEEDS_REVIEW" | "UNATTRIBUTED";
+  cause_kind: "change" | "pod" | "dependency" | "none";
+  object_kind: string | null;
+  object_name: string | null;
+  changes: FieldChange[];
+  change_ref: string | null;
+  change_refs: string[];
+  failure_mode: string;
+  mechanism: string | null;
+  support: "supported" | "correlated" | "insufficient";
+  evidence: EvidenceItem[];
+  ruled_out: RuledOut[];
+  missing: string[];
+  sources_searched: string[];
+  reason: string;
+  narrative: string;
+  unresolved: string[];
+  produced_by: string;
+  influenced_by: string[];
+  intent: Record<string, unknown>;
+  owner: Record<string, unknown>;
+  alternatives: Record<string, unknown>[];
+  notes: string[];
+  /** Evidence refs whose text tried to instruct the AI (scenario Q) — shown, never followed. */
+  injections: string[];
+  as_of: string | null;
+  service: string | null;
+};
+
+export type Principal = { id: string; kind: string };
+
+/** A change event as returned inside GET /evidence/{run_id}/{ref} (`message` is untrusted text). */
+export type ChangeEvent = {
+  ref: string;
+  source: string;
+  at: string;
+  repo: string | null;
+  path: string | null;
+  object_kind: string | null;
+  object_name: string | null;
+  field: string | null;
+  previous: string | null;
+  current: string | null;
+  sha: string | null;
+  author: Principal | null;
+  merged_by: Principal | null;
+  signed: boolean | null;
+  squash: boolean | null;
+  message: string | null;
+  is_emergency: boolean | null;
+  change_record: string | null;
+  committed_at: string | null;
+  merged_at: string | null;
+  synced_at: string | null;
+};
+
+/** GET /evidence/{run_id}/{ref}: one item, the query that finds it and who cites it. */
+export type EvidenceLookup<T = Record<string, unknown>> = {
+  run_id: string;
+  ref: string;
+  kind: "metric" | "log" | "span" | "change" | "request";
+  item: T;
+  query: string;
+  cited_by: {
+    attribution_id: string | null;
+    incident_id: string | null;
+    role: string | null;
+    label: string | null;
+  }[];
+  untrusted_fields?: string[];
+};
+
+/** POST /incidents/{id}/attribution body (Ragib, schemas/attribution.py). */
+export type AttributionDecisionBody = {
+  decision: "confirm" | "correct" | "decline";
+  note?: string;
+  rationale?: string;
+  reason?: string;
+  missing?: string[];
+  corrected?: {
+    id: string;
+    object_name: string;
+    changes: { field: string; previous: string; current: string }[];
+    ruled_out?: RuledOut[];
+  };
+};

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useIncident, useRuns } from "@/api/hooks";
 import { describeError } from "@/components/Toast";
 
+import { CauseTab } from "./CauseTab";
 import { IncidentHeader } from "./IncidentHeader";
 import { OverviewTab } from "./OverviewTab";
 
@@ -70,9 +71,7 @@ export function IncidentDetailView({ id }: { id: string }) {
           <OverviewTab runId={inc.run_id} service={inc.service} />
         )}
         {tab === "Cause" && (
-          <p className="card text-sm text-slate-700">
-            Cause tab — next part (A4 S4).
-          </p>
+          <CauseTab incidentId={inc.id} status={inc.status} />
         )}
         {tab === "Impact" && (
           <p className="card text-sm text-slate-700">

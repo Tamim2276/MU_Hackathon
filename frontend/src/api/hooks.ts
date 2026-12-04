@@ -4,6 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/api/client";
 import type {
+  Attribution,
+  AttributionDecisionBody,
+  ChangeEvent,
+  EvidenceLookup,
   DashboardSummary,
   IncidentDetail,
   IncidentSummary,
@@ -82,5 +86,39 @@ export function useIndicator(
   return useApiGet<IndicatorSnapshot>(`/indicators?${qs.toString()}`, {
     refetchMs: 5000,
     enabled: !!runId && !!service,
+  });
+}
+
+/** GET /evidence?incident_id= — the latest attribution (404 while none exists yet). */
+export function useIncidentAttribution(incidentId: string) {
+  return useApiGet<Attribution>(
+    `/evidence?incident_id=${encodeURIComponent(incidentId)}`,
+    { refetchMs: 5000 },
+  );
+}
+
+/** GET /evidence/{run}/{ref} for the cited change: commit, author, times, untrusted message. */
+export function useChangeEvent(runId: string, ref: string | null) {
+  return useApiGet<EvidenceLookup<ChangeEvent>>(
+    `/evidence/${encodeURIComponent(runId)}/${encodeURIComponent(ref ?? "")}`,
+    { enabled: !!ref },
+  );
+}
+
+/** POST /incidents/{id}/attribution — confirm / correct / decline (role-gated, R2 + R15). */
+export function useDecideAttribution(incidentId: string) {
+  const { role } = useRole();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AttributionDecisionBody) =>
+      apiFetch<unknown>(
+        `/incidents/${encodeURIComponent(incidentId)}/attribution`,
+        {
+          role,
+          method: "POST",
+          body,
+        },
+      ),
+    onSuccess: () => client.invalidateQueries(),
   });
 }
