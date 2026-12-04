@@ -94,10 +94,49 @@ Status: `todo` → `draft` (owner wrote it) → `checked` (Ariful verified the r
 | ET-108 | 3 failures open Gemini's breaker → rules answer; half-open after `open_seconds`; failed trial re-opens | implemented | draft |
 | ET-109 | Qwen2.5 local backup adapter | proposed | draft |
 
+### Platform, operations and frontend — owner Ariful (A3, A5, A8, A9)
+
+| ET | Claim | Label | Status |
+|---|---|---|---|
+| ET-96 | Each of the three alerts fires and clears, with window, recovery condition and evidence stored | implemented | draft |
+| ET-96L | The alerts fire and clear on a running API + worker + PostgreSQL (worker stopped → started; scenario A paging) | measured | draft |
+| ET-97 | Dead-man's switch: no worker heartbeat → `worker_stalled` fires, evaluated by the API itself | implemented | draft |
+| ET-103 | Platform tiles (worker, outbox, actions, own rate and p95) equal the stored values | implemented | draft |
+| ET-104 | The latency report states route, percentile, concurrency, duration and method | implemented | draft |
+| ET-98b | Live ↔ backup telemetry failover: live fails → fixture store answers, one `telemetry_failover` event, back to live on recovery; both down → TELEMETRY_UNAVAILABLE | implemented | draft |
+| ET-83L | Live adapters are rate-limited (5 queries/s per backend) and every query is counted | implemented | draft |
+| ET-84L | Every live result (Prometheus, Loki, Tempo) carries the query text that produced it | implemented | draft |
+| ET-100 | UI: exclusions table, close disabled before verification, approve disabled for service_owner, replay message, BST times, READ-ONLY banner, untrusted text never rendered as HTML | implemented | draft |
+
 ### Other owners
 
-Ragib (R1–R9) and Ariful (A3–A11) entries are added here in the same table
-shape as their features land. Section 3.1 rows 14A–14D must all appear before freeze.
+Ragib (R1–R9) entries are added here in the same table shape as his features land.
+
+## Section 3.1 coverage (14A–14D, mandatory for this team)
+
+Checked by Ariful against BUILD_PLAN section 3.1. "Entry" points to the claim above; "—" means no entry yet.
+A row is **done** only when its entry exists with raw output. Update this table at freeze.
+
+| Row | What is proven | Owner | Entry | State at writing |
+|---|---|---|---|---|
+| 14A-1 | 2 API instances behind a load balancer; readiness reflects dependencies | Ariful (A7), Ragib | — (ET-94, ET-95) | `/readyz` with reasons built; 2 instances + nginx planned (A7) |
+| 14A-2 | Separate worker; API up while it is stopped; queued work resumes | Ragib (R4), Ariful (A7) | — (ET-101) | worker is a separate process; alert ET-97 shows the stop; ET-101 entry missing |
+| 14A-3 | Remediation never inline; interrupted action not applied twice | Ragib (R4) | — (ET-56) | outbox + dispatcher built; entry missing |
+| 14A-4 | Everything persists across refresh and restart, incl. budget | Ragib (R2), Yeaser (Y4) | — (ET-17, ET-58) | PostgreSQL event store built; entry missing |
+| 14A-5 | Rolling release and rollback of our own app through the R5 path | Ariful (A11), Ragib | — (ET-102) | planned (A11) |
+| 14B-1 | Live per-service dashboard: rate, user-visible errors, burn with windows, budget, exclusions per rule | Ariful (A3), Yeaser | ET-100 | built |
+| 14B-2 | Worker health, queue depth/age, action counts, own rate and latency | Ariful (A8) | ET-103 | built (own rate/p95 need the app.py install hook) |
+| 14B-3 | Three alerts with condition, window, recovery, fire and clear evidence | Ariful (A8), Ragib | ET-96, ET-96L | built; self-heal alert not yet fired in a live G run |
+| 14B-4 | Latency reported with route, percentile, concurrency, duration, method | Ariful (A8) | ET-104 | tool built; a measured run on the demo machine is still to do |
+| 14C-1 | Two telemetry paths with automatic failover, shown live | Yeaser (Y9), Ariful (A9) | ET-98b (+ ET-98a Yeaser) | backend failover built; live demo needs the analysis wiring hook + Docker stack |
+| 14C-2 | Fail-closed execution; labelled read-only mode | Ragib (R4), Ariful | — (ET-63) | built (fault flag + READ-ONLY banner); entry missing |
+| 14C-3 | Bounded polling with measured query rate | Yeaser (Y9), Ariful (A9) | ET-83L | limiter built; "analysis of A: N queries in T s" file still to do |
+| 14D-1 | One Rules of Evidence section | Ariful (A10) + all | this file | in progress |
+| 14D-2 | Labels; raw results, timestamps, commit, seed, env, deps in one place | Ariful (A10) | run header + `tools/team/stamp_evidence.py` | stamp script built; header filled at freeze |
+| 14D-3 | Engineering quality: boundaries, validation, config, pinned deps, lint | Yeaser (Y1), Ariful (A1, A2), all | — | architecture test + ruff + eslint + pinned locks in CI |
+| 14D-4 | A state-transition test asserting the resulting history | Ragib (R1) | — (ET-40, ET-41) | tests exist; entry missing |
+| 14D-5 | Scenarios A–H replayed, what the platform did recorded | Yeaser (Y10), Ragib | walkthrough-A-H.json; ET-20…ET-34 | partly: ET-20…ET-34 + A–H walkthrough |
+| 14D-6 | Same idempotency key twice → one effect, two records | Ragib (R4), Ariful (script) | — (ET-51, ET-53) | `make demo-replay` built; entry missing |
 
 ## Entries
 
@@ -489,3 +528,156 @@ shape as their features land. Section 3.1 rows 14A–14D must all appear before 
 - **Commit:** dca1e75
 - **Seed:** 20261203
 - **Timestamp:** 2026-12-04T17:14:31Z
+
+### ET-96 — Each of the three alerts fires and clears, with window, recovery condition and evidence stored
+
+- **Requirement:** 14B-3, R13
+- **Label:** implemented
+- **Owner:** Ariful (A8)
+- **Environment:** Linux x86_64 (cloud workspace), Python 3.12.3, venv from `backend/requirements.lock`; in-memory ops repository (no database)
+- **Workload:** a fake clock; for each alert the condition is made true, then false, and the clock moved past the recovery period
+- **Steps:**
+  1. `cd backend`
+  2. `.venv/bin/pytest -v tests/unit/observability/test_alerts.py`
+- **Expected:** `page_burn` fires on a paging snapshot and clears after 5 min without one (one episode, not one per tick); `worker_stalled` fires on a stale heartbeat or an outbox row older than 60 s and clears after 1 min healthy; `self_heal_reverted_platform_action` fires once per new revert event and clears after 10 min; each episode stores the evidence that fired and cleared it.
+- **Observed:** 7/7 passed (`test_step_fires_keeps_and_clears_only_after_the_recovery_period`, `test_every_definition_names_condition_window_and_recovery`, `test_page_burn_fires_and_clears_with_evidence`, `test_worker_stalled_fires_on_a_stale_heartbeat_and_clears_when_fresh_for_a_minute`, `test_worker_stalled_fires_when_the_outbox_is_too_old`, `test_self_heal_revert_fires_once_per_new_event_and_clears_after_ten_minutes`, `test_dead_mans_switch_is_evaluated_by_the_api_when_the_worker_is_dead`).
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`
+- **Limitations:** fake repository and clock; the PostgreSQL round trip is ET-103's integration test, the running system is ET-96L.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a (no fixture)
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-96L — The alerts fire and clear on a running API, worker and PostgreSQL
+
+- **Requirement:** 14B-3, R13
+- **Label:** measured
+- **Owner:** Ariful (A8)
+- **Environment:** Linux x86_64 (cloud workspace), PostgreSQL 16 (local), `uvicorn` API on :8001 and `python -m chabagan.entrypoints.worker` as separate processes; the 3-line `install` hook in `app.py` applied locally
+- **Workload:** scenario A, corrected reading, speed 10
+- **Steps:**
+  1. Start the API without a worker; `GET /alerts`.
+  2. Start the worker (heartbeat every 10 s).
+  3. `POST /runs {"scenario":"A","reading":"corrected","speed":10}`.
+  4. `GET /alerts` every 12 s for about 90 s.
+- **Expected:** `worker_stalled` fires while there is no worker and clears about 1 min after the worker starts; `page_burn` fires once a paging tier fires.
+- **Observed:** `worker_stalled` fired 2026-12-04T19:27:56Z with evidence `why: "no worker heartbeat"` and cleared 19:29:02Z (`why: "healthy"`, heartbeat age 0 s). `page_burn` fired 19:28:42Z with the snapshot id, run and fired tiers as evidence and was still firing at the end of the run. `self_heal_reverted_platform_action` did not fire (no revert happened).
+- **Logs / metrics:** `docs/evidence/raw/A8-alerts-live-20261205.json` (the `alerts` table rows)
+- **Limitations:** one run, on a cloud workspace rather than the demo laptop; the self-heal alert was not exercised live (needs scenario G with an out-of-band action); `page_burn` fired on a paging tier of an earlier run still in tail mode, which is correct behaviour but not the clean A demo.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** default organiser fixtures
+- **Timestamp:** 2026-12-04T19:30:00Z
+
+### ET-97 — Dead-man's switch: no heartbeat → `worker_stalled` fires, evaluated by the API itself
+
+- **Requirement:** 14A-2, 14B-3, R13
+- **Label:** implemented
+- **Owner:** Ariful (A8)
+- **Environment:** as ET-96
+- **Workload:** an API with an ops service whose store holds no worker heartbeat
+- **Steps:** `.venv/bin/pytest -v tests/unit/observability/test_alerts.py -k dead_mans_switch`
+- **Expected:** `GET /alerts` on the API records `worker_stalled` firing with `why: "no worker heartbeat"`, without any worker running.
+- **Observed:** passed; the response lists `worker_stalled` as `firing`, `page_burn` as `ok`, and the first episode's evidence `why` = `no worker heartbeat`.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`; live: ET-96L step 1
+- **Limitations:** —
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-103 — Platform tiles equal the stored values
+
+- **Requirement:** 14B-2
+- **Label:** implemented
+- **Owner:** Ariful (A8)
+- **Environment:** as ET-96, plus PostgreSQL 16 (`TEST_DATABASE_URL`) for the integration tests
+- **Workload:** heartbeat 4 s old; outbox 2 pending, oldest 12.5 s (unit) / 90 s (integration); executions applied 3, compensated 1, failed 2; one minute of 60 requests at 40 ms
+- **Steps:**
+  1. `.venv/bin/pytest -v tests/unit/observability/test_platform.py`
+  2. `TEST_DATABASE_URL=postgresql+psycopg://chabagan:chabagan@localhost:5432/chabagan_test .venv/bin/pytest -v -m integration tests/integration/test_ops_repository.py`
+- **Expected:** worker `healthy: true, heartbeat_age_s: 4`; outbox `depth 2`; actions `succeeded 4, failed 2`; API `0.2 req/s, p95 50 ms`; unknown values stay null, never "healthy".
+- **Observed:** unit 9/9 passed, integration 4/4 passed; the tile dictionaries matched exactly, including `{"healthy": None, "heartbeat_age_s": None}` with no heartbeat.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`
+- **Limitations:** p95 is the upper edge of a latency bucket (conservative), not an exact percentile.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-104 — The latency report states route, percentile, concurrency, duration and method
+
+- **Requirement:** 14B-4
+- **Label:** implemented
+- **Owner:** Ariful (A8)
+- **Environment:** as ET-96
+- **Workload:** a local HTTP server; 2 clients for 0.3 s; a synthetic list of latencies
+- **Steps:** `.venv/bin/pytest -v tests/unit/observability/test_measure_latency.py`
+- **Expected:** nearest-rank p50/p95/p99; the report has `route`, `percentiles_ms`, `concurrency`, `duration_s`, `method` and a sentence saying how it was measured.
+- **Observed:** 3/3 passed.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`
+- **Limitations:** this proves the report format; the **measured** run (`python tools/team/measure_latency.py --base http://localhost:8000`, 10 clients, 60 s) on the demo machine is still to do and goes in `docs/evidence/raw/latency-*.json`.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-98b — Live ↔ backup telemetry failover
+
+- **Requirement:** 14C-1 (backend level), R7
+- **Label:** implemented
+- **Owner:** Ariful (A9)
+- **Environment:** as ET-96; live backends replaced by fakes; an in-process check also ran against PostgreSQL 16 with Prometheus pointed at a closed port
+- **Workload:** a live log backend that is made to fail and recover; a fixture backup that can also fail
+- **Steps:**
+  1. `.venv/bin/pytest -v tests/unit/telemetry_live/test_failover_and_budget.py`
+- **Expected:** live answers while healthy; when it fails the fixture store answers, the result's gaps say why and `degraded` is true, exactly one `telemetry_failover` is reported; after 3 failures the breaker opens and live is not asked; after `open_seconds` one probe returns to live and a second event is reported; both down → `TELEMETRY_UNAVAILABLE`; a question live cannot answer (request rows) goes to the store without counting as a failover.
+- **Observed:** 7/7 passed. In-process check (with Yeaser's wiring hook applied locally): the first live call failed with `ConnectError: [Errno 111] Connection refused`, the fixture store answered (`backend fixture-db, degraded True`), `/telemetry/status` showed `path_in_use: fixture-db`, and the event store held `telemetry_failover · live -> fixture-db: BackendError: prometheus: ConnectError …`.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`
+- **Limitations:** not yet shown against the real Docker stack (Prometheus stopped during an analysis) — that run upgrades this entry to **measured**. The analysis reads live telemetry only after Yeaser's 4-line hook in `wiring/analysis.py`.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-83L — Live adapters are rate-limited and every query is counted
+
+- **Requirement:** 14C-3
+- **Label:** implemented
+- **Owner:** Ariful (A9)
+- **Environment:** as ET-96; simulated clock
+- **Workload:** 20 queries through a token bucket of 5/s with a burst of 5
+- **Steps:** `.venv/bin/pytest -v tests/unit/telemetry_live/test_failover_and_budget.py -k token_bucket`
+- **Expected:** the 20 queries take 3.0 s of clock time (5 from the burst, 15 at 5/s); the counter reports 20 for the cycle and then resets.
+- **Observed:** passed: clock 3.0 s, cycle count `{"prometheus": 20}`, then `{}`.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`; on a running API `GET /telemetry/status → queries_total`
+- **Limitations:** the per-cycle file "analysis of A: N queries in T s" (Yeaser's ET-83) is not produced by this test.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-84L — Every live result carries the query text that produced it
+
+- **Requirement:** R9 (evidence links open the real query)
+- **Label:** implemented
+- **Owner:** Ariful (A9)
+- **Environment:** as ET-96; HTTP recorded with respx
+- **Workload:** recorded Prometheus `query_range`, Loki `query_range`, Tempo `search` + `traces/{id}` answers
+- **Steps:** `.venv/bin/pytest -v tests/unit/telemetry_live/test_live_adapters.py`
+- **Expected:** PromQL `name{labels,run_id}`, LogQL `{service_name=…} | run_id=…`, TraceQL `{ resource.run.id = … }` in `QueryResult.query`; a scrape gap stays `None`; a log line's text is kept verbatim as data.
+- **Observed:** 6/6 passed, e.g. query `istio_requests_total{response_code="503",run_id="RUN-7"}[60s step]` with values `[10.0, 20.0, None, 5.0]`.
+- **Logs / metrics:** `docs/evidence/raw/A8-A9-tests-20261205.txt`
+- **Limitations:** recorded HTTP, not a running Prometheus / Loki / Tempo; the label names (`run_id`, `service_name`) follow Loki 3's OTLP mapping and must be confirmed on the real stack.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
+
+### ET-100 — UI checks
+
+- **Requirement:** 14B-1, R4/R5/R6 UI, §7 (untrusted text)
+- **Label:** implemented
+- **Owner:** Ariful (A3–A5, A8, A9)
+- **Environment:** Node 22, `frontend/package-lock.json`, Vitest + Testing Library (jsdom)
+- **Workload:** component tests with recorded API answers
+- **Steps:** `cd frontend && npm test -- --run`
+- **Expected:** exclusions table shows removed count and SLI without each rule; Close is disabled before a recorded verification and a forced call shows the 409; Approve is disabled for service_owner; Send again reuses the idempotency key and shows "replay recorded"; times in BST; a 503 `READ_ONLY_MODE` turns on the red banner; HTML and instructions in a commit message render as plain text; the telemetry-backup banner follows `/telemetry/status`.
+- **Observed:** 22 test files, 135 tests passed (frontend at feat/a9-otel-live-telemetry).
+- **Logs / metrics:** `npm test -- --run` output
+- **Limitations:** jsdom, not a real browser; screenshots of the running UI were taken during development but are not stored here.
+- **Commit:** 61d3f17 + branches feat/a8-self-observability and feat/a9-otel-live-telemetry (not merged at writing; update to the merge commit)
+- **Seed:** n/a
+- **Timestamp:** 2026-12-04T19:55:00Z
