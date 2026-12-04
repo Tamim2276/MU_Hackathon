@@ -16,6 +16,14 @@ class IncidentReadModel(Protocol):
     def update(self, incident: Incident) -> None: ...
     def get(self, incident_id: str) -> dict[str, Any] | None: ...
     def find_open(self, run_id: str, group_key: str) -> str | None: ...  # newest not RESOLVED
+    def list(
+        self,
+        *,
+        status: str | None = None,
+        severity: str | None = None,
+        service: str | None = None,
+        run_id: str | None = None,
+    ) -> list[dict[str, Any]]: ...  # newest first
 
 
 class IdAllocator(Protocol):

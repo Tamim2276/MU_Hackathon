@@ -66,6 +66,26 @@ class IncidentProjection:
             .limit(1)
         )
 
+    def list(
+        self,
+        *,
+        status: str | None = None,
+        severity: str | None = None,
+        service: str | None = None,
+        run_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        query = select(IncidentRow)
+        for column, value in (
+            (IncidentRow.status, status),
+            (IncidentRow.severity, severity),
+            (IncidentRow.service, service),
+            (IncidentRow.run_id, run_id),
+        ):
+            if value is not None:
+                query = query.where(column == value)
+        rows = self._s.scalars(query.order_by(IncidentRow.opened_at.desc(), IncidentRow.id.desc()))
+        return [{c.key: getattr(r, c.key) for c in IncidentRow.__table__.columns} for r in rows]
+
     def rebuild(self, incident_id: str, events: EventStore) -> None:
         self.update(Incident.from_history(events.load(incident_id)))
 

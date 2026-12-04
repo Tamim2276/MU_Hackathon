@@ -46,6 +46,22 @@ class InMemoryIncidentProjection:
         ]
         return max(candidates, key=lambda r: r["opened_at"])["id"] if candidates else None
 
+    def list(
+        self,
+        *,
+        status: str | None = None,
+        severity: str | None = None,
+        service: str | None = None,
+        run_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        wanted = {"status": status, "severity": severity, "service": service, "run_id": run_id}
+        rows = [
+            dict(r)
+            for r in self.rows.values()
+            if all(value is None or r[key] == value for key, value in wanted.items())
+        ]
+        return sorted(rows, key=lambda r: (r["opened_at"], r["id"]), reverse=True)
+
 
 class InMemoryIdAllocator:
     def __init__(self) -> None:

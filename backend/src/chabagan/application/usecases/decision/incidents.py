@@ -66,6 +66,15 @@ class IncidentService:
         with self.uow_factory() as uow:
             return uow.projection.get(incident_id)
 
+    def list(self, **filters: str | None) -> list[dict[str, Any]]:
+        with self.uow_factory() as uow:
+            return uow.projection.list(**filters)
+
+    def record_history(self, record_id: str) -> list[RecordedEvent]:
+        """Every event that is about this record: an incident, plan, action, execution, attribution, ..."""
+        with self.uow_factory() as uow:
+            return uow.events.history(record_id)
+
     def history(self, incident_id: str) -> list[RecordedEvent]:
         with self.uow_factory() as uow:
             return uow.events.load(incident_id)
@@ -147,13 +156,15 @@ class IncidentService:
         )
         return args["attribution_id"]
 
-    def decline_attribution(self, incident_id: str, reason: str, missing: list[str], actor: str) -> None:
+    def decline_attribution(
+        self, incident_id: str, reason: str, missing: list[str], actor: str, role: str = SYSTEM
+    ) -> None:
         def command(inc: Incident, by: Stamp) -> None:
             if inc.status.value == "DETECTED":
                 inc.start_attribution(by)
             inc.decline_attribution(reason=reason, missing=missing, by=by)
 
-        self._run(incident_id, actor, SYSTEM, command)
+        self._run(incident_id, actor, role, command)
 
     def record_impact(self, incident_id: str, impact: Any, severity: Any, actor: str) -> None:
         self._run(
