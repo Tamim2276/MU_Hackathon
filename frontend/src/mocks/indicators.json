@@ -1,0 +1,99 @@
+{
+  "id": 41,
+  "run_id": "RUN-0003",
+  "service": "payments-api",
+  "kind": "availability",
+  "subject": null,
+  "as_of": "2026-12-02T20:05:00Z",
+  "path": "requests",
+  "config_version": 4,
+  "objective": 0.999,
+  "sli": 0.9993,
+  "error_rate": 0.0007,
+  "totals": {
+    "seen": 30000,
+    "user_visible": 25758,
+    "user_visible_errors": 18
+  },
+  "exclusions": [
+    {
+      "rule_id": "canary-route",
+      "enabled": true,
+      "removed": 4242,
+      "sli_without": 0.858,
+      "error_rate_without": 0.142
+    },
+    {
+      "rule_id": "mesh-local-rate-limit",
+      "enabled": true,
+      "removed": 0,
+      "sli_without": 0.9993,
+      "error_rate_without": 0.0007
+    },
+    {
+      "rule_id": "retried-attempt",
+      "enabled": true,
+      "removed": 0,
+      "sli_without": 0.9993,
+      "error_rate_without": 0.0007
+    }
+  ],
+  "single_window_burn": {
+    "window": "5m",
+    "burn": 0.7
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "long": "1h",
+      "short": "5m",
+      "factor": 14.4,
+      "long_burn": 0.7,
+      "short_burn": 0.7,
+      "fired": false,
+      "action": "page",
+      "note": ""
+    },
+    {
+      "tier": 2,
+      "long": "6h",
+      "short": "30m",
+      "factor": 6,
+      "long_burn": 0.7,
+      "short_burn": 0.7,
+      "fired": false,
+      "action": "page",
+      "note": ""
+    }
+  ],
+  "assumption": {
+    "mode": "sustained",
+    "data_minutes": 5,
+    "alternative": {
+      "mode": "clean_prior",
+      "long_burns": {
+        "1h": 0.06,
+        "6h": 0.01
+      }
+    },
+    "note": "Fixture holds 5 minutes; long windows assume the observed rate held (Appendix C)."
+  },
+  "budget": {
+    "allowed_failures": 259200,
+    "consumed": 18,
+    "consumed_pct": 0.0069,
+    "remaining_pct": 99.99
+  },
+  "other_path": {
+    "path": "metrics",
+    "sli": 0.9993,
+    "agrees": true
+  },
+  "decision": {
+    "page": false,
+    "fired_tiers": [],
+    "severity_hint": "SEV-2",
+    "reason": "canary subset failing; edge SLI within objective"
+  },
+  "no_data": false
+}
