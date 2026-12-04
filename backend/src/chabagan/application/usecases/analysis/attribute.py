@@ -29,7 +29,7 @@ from chabagan.application.ports.telemetry import (
     RunRepository,
     TraceQuery,
 )
-from chabagan.domain.attribution.attribution import Attribution, downgrade, subject_of
+from chabagan.domain.attribution.attribution import Attribution, downgrade, failed_remediation, subject_of
 from chabagan.domain.attribution.candidates import search
 from chabagan.domain.attribution.evidence import link_evidence
 from chabagan.domain.attribution.failure_modes import MESH_FLAGS, failure_signature, from_log, from_span
@@ -149,6 +149,13 @@ class AttributeCause:
         unconfirmed = self._logs_do_not_confirm(logs, sig, hints)
         if unconfirmed:
             decision = downgrade(decision, unconfirmed)
+        attempt = ctx.get("remediation_attempt")
+        decision = failed_remediation(
+            decision,
+            attempt if isinstance(attempt, dict) else None,
+            self.value_rules,
+            [(x.ref, x.message) for x in logs],
+        )
         evidence = link_evidence(
             decision,
             sig,

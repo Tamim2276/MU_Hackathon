@@ -1,7 +1,8 @@
 """Attribution -> plan with the plan catalogue's names, closure/escalate/resume/evidence-bundle, readiness.
 
 A: plan from `{}` -> approve -> execute -> verify -> 409 before verification, RESOLVED after.
-G: plan from `{}` is refused (self-heal owner) -> ESCALATED -> resume. H: no automatic plan -> escalate.
+G: plan from `{}` is refused (self-heal owner) -> ESCALATED -> resume.
+H: the failed roll back is refused (value guard) -> ESCALATED, no retry.
 """
 
 from __future__ import annotations
@@ -83,24 +84,34 @@ def test_g_plan_is_refused_escalates_and_can_resume() -> None:
     assert r.status_code == 200 and r.json()["status"] == "PLANNING"
 
 
-def test_h_has_no_automatic_plan_and_the_evidence_bundle_lists_what_is_missing() -> None:
+def test_h_failed_rollback_is_not_retried_and_escalates_with_the_evidence_bundle() -> None:
     c, _, inc, client = _incident("H")
-    att = c.get("attributions").latest(inc)
-    assert att["decision"] != "ATTRIBUTED"
-    assert (
-        att["plan_request"]["mechanism"] == "insufficient_evidence" and att["plan_request"]["changes"] == []
-    )
+    r = client.post(f"/incidents/{inc}/plans", json={}, headers=SRE)
+    assert r.status_code == 201 and r.json()["status"] == "refused"
+    refusals = [v for v in r.json()["actions"][0]["verdicts"] if v["outcome"] == "refuse"]
+    assert [v["guard"] for v in refusals] == ["value_sanity"]
+    detail = client.get(f"/incidents/{inc}", headers=SRE).json()
+    assert detail["status"] == "ESCALATED" and "value_sanity" in detail["escalation_reasons"][0]
 
+    # no retry loop: another plan is refused while a human owns it
+    again = client.post(f"/incidents/{inc}/plans", json={}, headers=SRE)
+    assert again.status_code == 409 and again.json()["error"] == "INVALID_TRANSITION"
+
+    bundle = client.get(f"/incidents/{inc}/evidence-bundle").json()
+    assert bundle["incident"]["status"] == "ESCALATED"
+    assert bundle["attribution"]["reason"].startswith("failed remediation")
+    assert bundle["plans"][0]["status"] == "refused" and bundle["history"] and bundle["impact"]
+    assert client.get("/system/status").status_code == 200
+    assert client.get(f"/history/{inc}").status_code == 200
+
+
+def test_a_cause_under_review_gets_no_automatic_plan() -> None:
+    c, run_id, inc, client = _incident("H")
+    body = {**c.get("attributions").latest(inc), "decision": "NEEDS_REVIEW", "missing": ["spans"]}
+    c.get("attributions").add(inc, run_id, body)
     r = client.post(f"/incidents/{inc}/plans", json={}, headers=SRE)
     assert r.status_code == 422 and "no automatic plan" in r.json()["message"]
-
-    # the statement's lifecycle: ESCALATED is entered from PLANNING, EXECUTING or VERIFYING only
-    r = client.post(f"/incidents/{inc}/escalate", json={"reason": "cause not proven"}, headers=SRE)
-    assert r.status_code == 409 and r.json()["error"] == "INVALID_TRANSITION"
-    bundle = client.get(f"/incidents/{inc}/evidence-bundle").json()
-    assert bundle["incident"]["status"] == "NEEDS_REVIEW"
-    assert bundle["attribution"]["decision"] == att["decision"]
-    assert bundle["missing"] == att["missing"] and bundle["history"]
+    assert client.get(f"/incidents/{inc}/evidence-bundle").json()["missing"] == ["spans"]
     assert client.post(f"/incidents/{inc}/escalate", json={"reason": ""}, headers=SRE).status_code == 422
 
 

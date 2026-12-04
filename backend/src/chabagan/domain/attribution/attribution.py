@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
 from chabagan.domain.attribution.evidence import EvidenceItem
+from chabagan.domain.attribution.mechanisms import find
 from chabagan.domain.attribution.ranking import AttributionDecision, FieldChange, RuledOut
 
 ATTRIBUTION_STATUSES = ("proposed", "confirmed", "corrected", "declined")
@@ -65,6 +67,65 @@ def subject_of(decision: AttributionDecision) -> tuple[str | None, str | None, l
     if decision.cause_kind == "dependency" and decision.subject:
         return "Dependency", decision.subject, [FieldChange("saturation", None, "saturated")]
     return None, None, []
+
+
+def failed_remediation(
+    decision: AttributionDecision,
+    attempt: Mapping[str, Any] | None,
+    value_rules: Mapping[str, Mapping[str, float]],
+    log_lines: list[tuple[str, str]],  # (ref, message)
+) -> AttributionDecision:
+    """A roll back that applied an invalid prior revision is the cause of what is failing now.
+
+    Applies only when every piece is on record: a remediation attempt on a candidate's object, the value it
+    applied equals that change's previous value, the value rules forbid it, and a log line names the field
+    with that value. The plan that follows (roll back again) is then refused by the value guard, so the
+    incident escalates instead of retrying a step that already failed.
+    """
+    if decision.status == "ATTRIBUTED" or not attempt:
+        return decision
+    target, applied = str(attempt.get("target") or ""), str(attempt.get("applied_value"))
+    for claim in [c for c in [decision.claim, *decision.alternatives] if c is not None]:
+        if claim.object != target:
+            continue
+        for ch in claim.changes:
+            rule = value_rules.get(ch.field) or {}
+            if ch.previous != applied or not _below_min(applied, rule):
+                continue
+            short = ch.field.rsplit(".", 1)[-1]
+            confirming = [ref for ref, msg in log_lines if f"{short}={applied}" in msg.replace(" ", "")]
+            if not confirming:
+                continue
+            mech = find(ch.field, claim.object.split("/", 1)[0])
+            why = (
+                f"the {attempt.get('action') or 'remediation'} of {claim.object} at {attempt.get('at')} "
+                f"restored the prior revision of {'/'.join(claim.change_refs)} ({short}={applied}), "
+                f"below the minimum {rule['min']:g}; {', '.join(confirming)} shows the upstream rejecting "
+                "it. The prior revision is also broken, so rolling back again cannot help"
+            )
+            cause = replace(
+                claim,
+                mechanisms=sorted({*claim.mechanisms, *([mech.id] if mech else [])}),
+                notes=[*claim.notes, why],
+            )
+            return replace(
+                decision,
+                status="ATTRIBUTED",
+                support="supported",
+                cause_kind="change",
+                claim=cause,
+                alternatives=[c for c in decision.alternatives if c is not claim],
+                reason=f"failed remediation: {why}",
+                notes=[*decision.notes, why],
+            )
+    return decision
+
+
+def _below_min(value: str, rule: Mapping[str, float]) -> bool:
+    try:
+        return "min" in rule and float(value) < float(rule["min"])
+    except (TypeError, ValueError):
+        return False
 
 
 def downgrade(decision: AttributionDecision, why: str) -> AttributionDecision:
