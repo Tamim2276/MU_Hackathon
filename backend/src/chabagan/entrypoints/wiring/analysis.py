@@ -33,6 +33,7 @@ from chabagan.application.usecases.analysis.attribute import AttributeCause
 from chabagan.application.usecases.analysis.context import StoredPlatformContext
 from chabagan.application.usecases.analysis.dashboard import dashboard_data
 from chabagan.application.usecases.analysis.detect import Detector, IndicatorService
+from chabagan.application.usecases.analysis.evidence import EvidenceReader
 from chabagan.application.usecases.analysis.observe import RequestPathEvaluator
 from chabagan.application.usecases.analysis.replay import ReplayScenario
 from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
@@ -213,6 +214,17 @@ def register(container: Any, settings: Any) -> None:
             c.get("attributions"),
             value_rules=_value_rules(c),
             detections=c.get("detections"),
+        ),
+    )
+    container.provide(
+        "evidence_reader",
+        lambda c: EvidenceReader(
+            c.get("metrics_query"),
+            c.get("log_query"),
+            c.get("trace_query"),
+            c.get("change_query"),
+            c.get("run_repository"),
+            c.get("attributions"),
         ),
     )
     container.provide(

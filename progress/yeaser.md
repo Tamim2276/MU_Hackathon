@@ -6,12 +6,12 @@
 | Y2 | 4 | done | 4519a4e | fixture readers (Part I, corrected, advanced + OTLP ACL, 4 change sources), memory + SQL store with natural-key dedupe, runs + scenario clock, replay ticker, tail generator; ET-11…ET-14 |
 | Y3 | 4 | done | 4519a4e | exclusions, request + metrics path, ladder, 3 assumptions, budget, snapshot, `tests/fakes/analysis.py`; ET-01…ET-10, ET-15, ET-16 |
 | Y4 | 3 | done | 4519a4e | config versions + PATCH /slo, indicators API + recompute, detector loop, dashboard_data; ET-04, ET-05, ET-17 (SQLite file stand-in; Postgres run pending) |
-| Y5 | 5 | doing | — | S1–S5 of 6: + AttributeCause use case (ports, GuardedReasoning, IncidentCommand), attribution store; ET-30 rephrase |
+| Y5 | 5 | done | (this commit) | failure modes, mechanism catalogue, candidates from all sources, rank + ruled-out + honest decline, evidence linker, AttributeCause via ports + GuardedReasoning + IncidentCommand, attribution loop, /evidence /observations /revisions /query; ET-20…ET-30 |
 | Y6 | 3 | todo | — | |
 | Y7 | 4 | todo | — | |
 | Y9 | 3 | todo | — | |
 | Y8 | 4 | todo | — | |
 | Y10 | 2 | todo | — | |
 
-**Done:** 12 / 33 points (36%)
-**Last updated:** 2026-12-04 (Y5 S5 done)
+**Done:** 17 / 33 points (52%)
+**Last updated:** 2026-12-04 (Y5 done)

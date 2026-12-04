@@ -48,7 +48,7 @@ def test_a_is_attributed_on_the_incident_with_full_evidence_stored() -> None:  #
     assert {i.kind for i in a.evidence if i.role == "supports"} >= {"metric", "log", "span", "change"}
     assert all(i.query for i in a.evidence)
     assert a.produced_by == "rules" and a.narrative
-    assert a.id == "ATR-0001"
+    assert a.id == "ATT-0001"
 
     incident = c.get("incident_service").get(inc)
     assert incident["status"] == "ATTRIBUTED"
@@ -186,7 +186,7 @@ def test_sql_store_keeps_attributions_across_a_restart(tmp_path) -> None:
     aid = SqlAttributions(engine).add("INC-0001", "RUN-0001", {"object_name": "ledger-service"})
     engine.dispose()
     again = SqlAttributions(create_engine(url))
-    assert aid == "ATR-0001"
-    assert again.get(aid) == {"object_name": "ledger-service", "id": "ATR-0001"}
+    assert aid == "ATT-0001"
+    assert again.get(aid) == {"object_name": "ledger-service", "id": "ATT-0001"}
     assert again.latest("INC-0001")["id"] == aid and len(again.list("RUN-0001")) == 1
     assert again.get("nonsense") is None

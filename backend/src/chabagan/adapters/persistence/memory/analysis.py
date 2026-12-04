@@ -142,7 +142,7 @@ class InMemoryAttributions:
 
     def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str:
         with self._lock:
-            aid = f"ATR-{len(self._rows) + 1:04d}"
+            aid = f"ATT-{len(self._rows) + 1:04d}"
             self._rows.append((aid, incident_id, run_id, {**body, "id": aid}))
             return aid
 

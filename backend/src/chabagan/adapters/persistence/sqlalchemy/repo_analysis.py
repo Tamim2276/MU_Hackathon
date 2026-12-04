@@ -181,7 +181,7 @@ class SqlDetections(_Base):
 class SqlAttributions(_Base):
     @staticmethod
     def _body(r: AttributionRow) -> dict[str, Any]:
-        return {**r.body, "id": f"ATR-{r.id:04d}"}
+        return {**r.body, "id": f"ATT-{r.id:04d}"}
 
     def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str:
         with self._session() as s:
@@ -190,11 +190,11 @@ class SqlAttributions(_Base):
             )
             s.add(row)
             s.commit()
-            return f"ATR-{row.id:04d}"
+            return f"ATT-{row.id:04d}"
 
     def get(self, attribution_id: str) -> dict[str, Any] | None:
         try:
-            num = int(attribution_id.removeprefix("ATR-"))
+            num = int(attribution_id.removeprefix("ATT-"))
         except ValueError:
             return None
         with self._session() as s:

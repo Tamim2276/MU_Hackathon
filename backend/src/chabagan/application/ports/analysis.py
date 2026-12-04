@@ -112,7 +112,7 @@ class EventPublisher(Protocol):
 class AttributionStore(Protocol):
     """Full attributions (evidence, ruled-out, narrative); the incident keeps only the summary (R2)."""
 
-    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str: ...  # returns "ATR-0001"
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> str: ...  # returns "ATT-0001"
 
     def get(self, attribution_id: str) -> dict[str, Any] | None: ...
 
