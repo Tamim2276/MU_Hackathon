@@ -31,6 +31,7 @@ class EventType(StrEnum):
     INCIDENT_RESOLVED = "incident_resolved"
     INCIDENT_ESCALATED = "incident_escalated"
     # Extra types (plan section 4.14).
+    ATTRIBUTION_STARTED = "attribution_started"  # DETECTED -> ATTRIBUTING (the plan names no event for it)
     ATTRIBUTION_CONFIRMED = "attribution_confirmed"
     ATTRIBUTION_CORRECTED = "attribution_corrected"
     IMPACT_ASSESSED = "impact_assessed"
