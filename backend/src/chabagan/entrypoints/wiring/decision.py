@@ -133,7 +133,8 @@ def register(container: Any, settings: Any) -> None:
     )
     # names Yeaser's wiring reads when present (his replay seeds the world; his detector opens incidents)
     container.provide("world_state", lambda c: _world(settings))
-    # "incident_command": registered once Yeaser's detector test reads incidents from it, not his stand-in
+    # Yeaser's detector, attribution and impact loops write incidents through this name
+    container.provide_default("incident_command", lambda c: c.get("incident_service"))
     container.provide("remediation", lambda c: SimulatedCluster(c.get("world_state")))
     container.provide(
         "dispatcher",

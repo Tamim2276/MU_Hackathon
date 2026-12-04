@@ -79,6 +79,7 @@ def test_h_is_declined_to_review_with_the_invalid_rollback_noted() -> None:  # E
 
 def test_without_ragibs_command_the_local_stand_in_records_it() -> None:
     c = _container()
+    c.provide("incident_command", lambda c: c.get("incident_sink_fallback"))  # without Ragib's command
     _, inc, a = attribute(c, "B")
     sink = c.get("incident_sink_fallback")
     assert sink.attributions[-1][0] == inc and a.target == "DestinationRule/ledger-service-canary"

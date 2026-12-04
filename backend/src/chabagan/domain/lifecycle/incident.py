@@ -52,6 +52,9 @@ _NEW_ATTEMPT: frozenset[EventType] = frozenset(
 )
 
 
+MEASURED_LEVELS = ("SEV-1", "SEV-2", "SEV-3")
+SEVERITY_LEVELS = (*MEASURED_LEVELS, "UNATTRIBUTED")  # plan 4.5 SeverityDecision.level
+
 # What happened to one action, recorded without a status change.
 ACTION_OUTCOME_EVENTS: frozenset[EventType] = frozenset(
     {E.ACTION_FAILED, E.ACTION_COMPENSATED, E.SELF_HEAL_REVERTED, E.SYNC_SKIPPED}
@@ -82,11 +85,17 @@ def _required(field: str, value: str) -> str:
 
 
 def _attribution_payload(
-    attribution_id: str, object_name: str, field: str, value: str, ruled_out: list[str]
+    attribution_id: str,
+    object_name: str,
+    field: str,
+    value: str,
+    ruled_out: list[str],
+    object_kind: str | None = None,
 ) -> dict[str, Any]:
     """ATTRIBUTED needs object + field + value + at least one ruled-out candidate (4.14)."""
     payload = {
         "attribution_id": _required("attribution_id", attribution_id),
+        "object_kind": object_kind or None,  # e.g. DestinationRule; None when the source names no kind
         "object_name": _required("object_name", object_name),
         "field": _required("field", field),
         "value": _required("value", value),
@@ -108,6 +117,8 @@ class Incident:
         self.severity = ""
         self.severity_reason = ""
         self.attribution_id: str | None = None
+        self.attributed_object: str | None = None  # "Kind/name" (or "name") of the attributed change
+        self.impact_severity: str | None = None  # measured level (kept when the label is UNATTRIBUTED)
         self.plan_id: str | None = None
         self.version = 0
         self.opened_at: datetime | None = None
@@ -199,6 +210,7 @@ class Incident:
             "status": self.status.value,
             "severity": self.severity,
             "severity_reason": self.severity_reason,
+            "impact_severity": self.impact_severity,
             "attribution_id": self.attribution_id,
             "plan_id": self.plan_id,
             "version": self.version,
@@ -225,9 +237,10 @@ class Incident:
         value: str,
         ruled_out: list[str],
         by: Stamp,
+        object_kind: str | None = None,
     ) -> None:
         self.state.attribute(
-            self, by, _attribution_payload(attribution_id, object_name, field, value, ruled_out)
+            self, by, _attribution_payload(attribution_id, object_name, field, value, ruled_out, object_kind)
         )
 
     def confirm_attribution(self, *, note: str = "", by: Stamp) -> None:
@@ -243,8 +256,9 @@ class Incident:
         ruled_out: list[str],
         rationale: str,
         by: Stamp,
+        object_kind: str | None = None,
     ) -> None:
-        payload = _attribution_payload(attribution_id, object_name, field, value, ruled_out)
+        payload = _attribution_payload(attribution_id, object_name, field, value, ruled_out, object_kind)
         self.state.correct_attribution(self, by, payload, _required("rationale", rationale))
 
     def decline_attribution(self, *, reason: str, missing: list[str], by: Stamp) -> None:
@@ -306,17 +320,30 @@ class Incident:
             E.SEVERITY_CHANGED, by, note=reason, before=self.severity, after=level, payload={"reason": reason}
         )
 
-    def assess_impact(self, *, level: str, reason: str, impact: Mapping[str, Any], by: Stamp) -> None:
-        """Impact assessed (Yeaser's R3 stage): sets the severity with its reason."""
-        _required("level", level)
+    def assess_impact(
+        self,
+        *,
+        level: str,
+        reason: str,
+        impact: Mapping[str, Any],
+        by: Stamp,
+        impact_severity: str | None = None,
+    ) -> None:
+        """Impact assessed: sets the severity with its reason. UNATTRIBUTED (evidence insufficient)
+        keeps the measured level in impact_severity (plan 4.5 step 5)."""
+        if _required("level", level) not in SEVERITY_LEVELS:
+            raise ValidationFailed("level", f"must be one of {', '.join(SEVERITY_LEVELS)}")
         _required("reason", reason)
+        measured = impact_severity or (level if level != "UNATTRIBUTED" else None)
+        if measured is not None and measured not in MEASURED_LEVELS:
+            raise ValidationFailed("impact_severity", f"must be one of {', '.join(MEASURED_LEVELS)}")
         self._record(
             E.IMPACT_ASSESSED,
             by,
             note=reason,
             before=self.severity,
             after=level,
-            payload={"reason": reason, "impact": dict(impact)},
+            payload={"reason": reason, "impact": dict(impact), "impact_severity": measured},
         )
 
     def record_action_event(
@@ -407,11 +434,16 @@ class Incident:
             self.attribution_id = p["attribution_id"]
         elif t is E.ATTRIBUTION_CORRECTED:
             self.attribution_id = event.after
+        if t in (E.CAUSE_ATTRIBUTED, E.ATTRIBUTION_CORRECTED) and p.get("object_name"):
+            kind = p.get("object_kind")
+            self.attributed_object = f"{kind}/{p['object_name']}" if kind else p["object_name"]
         if t is E.RECOVERY_VERIFIED:
             self.recovery_verified = True
         elif t in (E.SEVERITY_CHANGED, E.IMPACT_ASSESSED):
             self.severity = event.after
             self.severity_reason = p["reason"]
+            if t is E.IMPACT_ASSESSED:
+                self.impact_severity = p.get("impact_severity")
         elif t is E.INCIDENT_RESOLVED:
             self._closures.append(Closure(event.actor, event.role, event.at, event.note))
             self.closed_at = event.at

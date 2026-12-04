@@ -52,7 +52,7 @@ Command = Callable[[Incident], None]
 COMMANDS: dict[str, Command] = {
     "start_attribution": lambda i: i.start_attribution(stamp("detector", "system")),
     "attribute": lambda i: i.attribute(
-        attribution_id="ATR-1",
+        attribution_id="ATT-0001",
         object_name="payments-ledger-pool",
         field="maxPendingRequests",
         value="20",
@@ -61,7 +61,7 @@ COMMANDS: dict[str, Command] = {
     ),
     "confirm_attribution": lambda i: i.confirm_attribution(note="matches the logs", by=stamp()),
     "correct_attribution": lambda i: i.correct_attribution(
-        attribution_id="ATR-2",
+        attribution_id="ATT-0002",
         object_name="payments-ledger-pool",
         field="http1MaxPendingRequests",
         value="10",
@@ -296,7 +296,7 @@ def test_attribution_needs_object_field_value_and_a_ruled_out_candidate() -> Non
     incident = incident_in(S.ATTRIBUTING)
     with pytest.raises(ValidationFailed) as info:
         incident.attribute(
-            attribution_id="ATR-1", object_name="x", field="f", value="1", ruled_out=[], by=stamp()
+            attribution_id="ATT-0001", object_name="x", field="f", value="1", ruled_out=[], by=stamp()
         )
     assert info.value.context["field"] == "ruled_out"
     assert incident.status is S.ATTRIBUTING
@@ -378,6 +378,65 @@ def test_confirm_and_correct_keep_status_and_track_the_current_attribution() -> 
     COMMANDS["confirm_attribution"](incident)
     COMMANDS["correct_attribution"](incident)
     assert incident.status is S.ATTRIBUTED
-    assert incident.attribution_id == "ATR-2"
+    assert incident.attribution_id == "ATT-0002"
     last = incident.pending_events[-1]
-    assert (last.event_type, last.before, last.after) == (EventType.ATTRIBUTION_CORRECTED, "ATR-1", "ATR-2")
+    assert (last.event_type, last.before, last.after) == (
+        EventType.ATTRIBUTION_CORRECTED,
+        "ATT-0001",
+        "ATT-0002",
+    )
+
+
+def test_attribution_keeps_the_object_kind() -> None:
+    incident = incident_in(S.ATTRIBUTING)
+    incident.attribute(
+        attribution_id="ATT-0001",
+        object_kind="DestinationRule",
+        object_name="ledger-service",
+        field="trafficPolicy.connectionPool.tcp.maxConnections",
+        value="20",
+        ruled_out=["notification-config"],
+        by=stamp("analysis", "system"),
+    )
+    assert incident.pending_events[-1].payload["object_kind"] == "DestinationRule"
+    assert incident.attributed_object == "DestinationRule/ledger-service"
+    rebuilt = Incident.from_history(incident.pending_events)
+    assert rebuilt.attributed_object == "DestinationRule/ledger-service"
+
+
+def test_attribution_without_a_kind_keeps_the_name_only() -> None:
+    incident = incident_in(S.ATTRIBUTING)
+    COMMANDS["attribute"](incident)
+    assert incident.pending_events[-1].payload["object_kind"] is None
+    assert incident.attributed_object == "payments-ledger-pool"
+
+
+@pytest.mark.parametrize("level", ["SEV-1", "SEV-2", "SEV-3"])
+def test_impact_with_a_measured_level(level: str) -> None:
+    incident = incident_in(S.ATTRIBUTED)
+    incident.assess_impact(level=level, reason="measured", impact={}, by=stamp("analysis", "system"))
+    assert (incident.severity, incident.impact_severity) == (level, level)
+
+
+def test_unattributed_keeps_the_measured_level_in_impact_severity() -> None:
+    incident = incident_in(S.NEEDS_REVIEW)
+    incident.assess_impact(
+        level="UNATTRIBUTED",
+        reason="evidence insufficient: no spans, no logs",
+        impact={"users": 1200},
+        impact_severity="SEV-1",
+        by=stamp("analysis", "system"),
+    )
+    assert (incident.severity, incident.impact_severity) == ("UNATTRIBUTED", "SEV-1")
+    snap = incident.snapshot()
+    assert (snap["severity"], snap["impact_severity"]) == ("UNATTRIBUTED", "SEV-1")
+    assert Incident.from_history(incident.pending_events).snapshot() == snap
+
+
+@pytest.mark.parametrize(("level", "measured"), [("SEV-4", None), ("", None), ("UNATTRIBUTED", "SEV-9")])
+def test_impact_level_outside_the_plan_is_rejected(level: str, measured: str | None) -> None:
+    incident = incident_in(S.ATTRIBUTED)
+    with pytest.raises(ValidationFailed):
+        incident.assess_impact(
+            level=level, reason="x", impact={}, impact_severity=measured, by=stamp("analysis", "system")
+        )

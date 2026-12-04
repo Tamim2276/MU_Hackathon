@@ -12,11 +12,21 @@ class Container:
     def __init__(self) -> None:
         self._factories: dict[str, Callable[[Container], Any]] = {}
         self._instances: dict[str, Any] = {}
+        self._defaults: set[str] = set()
 
     def provide(self, name: str, factory: Callable[[Container], Any]) -> None:
-        if name in self._factories:
+        """Register a name once; a name registered with provide_default may be replaced once, here."""
+        if name in self._factories and name not in self._defaults:
             raise ValueError(f"{name!r} registered twice")
+        if name in self._instances:
+            raise ValueError(f"{name!r} is already in use; it can no longer be replaced")
+        self._defaults.discard(name)
         self._factories[name] = factory
+
+    def provide_default(self, name: str, factory: Callable[[Container], Any]) -> None:
+        """Register a name that a later provide() may replace (e.g. an alias a test swaps)."""
+        self.provide(name, factory)
+        self._defaults.add(name)
 
     def get(self, name: str) -> Any:
         if name not in self._instances:

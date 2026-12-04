@@ -116,6 +116,7 @@ class FakeIncidentCommand:
             change = a.changes[0]
             incident.attribute(
                 attribution_id=a.id,
+                object_kind=getattr(a, "object_kind", None),
                 object_name=a.object_name,
                 field=change.field,
                 value=str(change.current),
@@ -143,6 +144,7 @@ class FakeIncidentCommand:
                 level=severity.level,
                 reason=severity.reason,
                 impact=_as_dict(impact),
+                impact_severity=getattr(severity, "impact_severity", None),
                 by=self.stamp(actor, "system"),
             ),
         )

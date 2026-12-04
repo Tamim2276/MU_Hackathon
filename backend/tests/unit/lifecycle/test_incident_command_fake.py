@@ -62,7 +62,7 @@ class Severity:
 
 def attribution() -> Attribution:
     return Attribution(
-        id="ATR-1",
+        id="ATT-0001",
         object_name="ledger-pool",
         changes=[Change("maxPendingRequests", "1024", "20")],
         ruled_out=[RuledOut("notification-config", "no overflow on that path")],
@@ -111,7 +111,7 @@ def test_recurrence_after_resolution_opens_a_new_incident(cmd: FakeIncidentComma
 
 def test_propose_attribution_moves_to_attributed(cmd: FakeIncidentCommand) -> None:
     incident_id = cmd.report_detection(detection())
-    assert cmd.propose_attribution(incident_id, attribution(), actor="analysis") == "ATR-1"
+    assert cmd.propose_attribution(incident_id, attribution(), actor="analysis") == "ATT-0001"
     assert cmd.get(incident_id).status is S.ATTRIBUTED
     last = cmd.events.load(incident_id)[-1]
     assert last.event_type is EventType.CAUSE_ATTRIBUTED
