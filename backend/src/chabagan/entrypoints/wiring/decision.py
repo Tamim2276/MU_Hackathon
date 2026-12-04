@@ -10,6 +10,7 @@ from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
 from chabagan.adapters.reasoning.rules import RulesReasoning
 from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
+from chabagan.application.usecases.decision.actions import ActionExecutor
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
 from chabagan.domain.safety import SafetyConfig
@@ -76,4 +77,7 @@ def register(container: Any, settings: Any) -> None:
     container.provide(
         "guarded_reasoning",
         lambda c: GuardedReasoning([RulesReasoning()], c.get("agent_config").get("injection_patterns", [])),
+    )
+    container.provide(
+        "action_executor", lambda c: ActionExecutor(c.get("uow_factory"), c.get("decision_clock"))
     )

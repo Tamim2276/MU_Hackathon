@@ -264,9 +264,7 @@ class PlanService:
                         action.id, approver_role=APPROVER_ROLES, current_status=incident.status.value
                     )
                 else:
-                    incident.approve(action_id=action.id, note=rationale, by=by)
-                    payload = {"incident_id": incident.id, "plan_id": plan.id, "action_id": action.id}
-                    uow.outbox.enqueue("execute", action.id, payload)
+                    incident.approve(action_id=action.id, note=rationale, by=by)  # execution: POST /actions
                     plan = replace(plan, status="approved")
             uow.plans.save(plan)
             self._save(uow, incident, saved)

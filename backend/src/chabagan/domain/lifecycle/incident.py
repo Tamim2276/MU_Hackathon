@@ -313,6 +313,12 @@ class Incident:
             payload={"reason": reason, "impact": dict(impact)},
         )
 
+    def record_replay(self, *, action_id: str, idempotency_key: str, by: Stamp) -> None:
+        """A repeated request with the same key: no new effect, but the history shows it (ET-51)."""
+        self._record(
+            E.ACTION_REPLAYED, by, payload={"action_id": action_id, "idempotency_key": idempotency_key}
+        )
+
     def record_indicator(self, *, snapshot_ref: str, by: Stamp) -> None:
         self._record(
             E.INDICATOR_COMPUTED, by, payload={"snapshot_ref": _required("snapshot_ref", snapshot_ref)}

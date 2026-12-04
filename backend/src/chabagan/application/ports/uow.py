@@ -8,6 +8,7 @@ from chabagan.application.ports.events import EventStore
 from chabagan.application.ports.idempotency import IdempotencyStore
 from chabagan.application.ports.outbox import Outbox
 from chabagan.domain.lifecycle import Incident
+from chabagan.domain.remediation.execution import Execution
 from chabagan.domain.safety import ApprovalRecord, Plan
 
 
@@ -40,6 +41,14 @@ class PlanStore(Protocol):
     def approvals(self, plan_id: str) -> list[ApprovalRecord]: ...
 
 
+class ExecutionStore(Protocol):
+    def add(self, execution: Execution) -> None: ...
+    def save(self, execution: Execution) -> None: ...  # update status / values
+    def get(self, execution_id: str) -> Execution | None: ...
+    def by_key(self, idempotency_key: str) -> Execution | None: ...
+    def for_context(self, context_id: str) -> list[Execution]: ...
+
+
 class UnitOfWork(Protocol):
     events: EventStore
     outbox: Outbox
@@ -47,6 +56,7 @@ class UnitOfWork(Protocol):
     projection: IncidentReadModel
     ids: IdAllocator
     plans: PlanStore
+    executions: ExecutionStore
 
     def __enter__(self) -> UnitOfWork: ...
     def __exit__(self, *exc: Any) -> None: ...

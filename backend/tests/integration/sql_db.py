@@ -24,6 +24,7 @@ RAGIB_TABLES = (
     "plan_actions",
     "approvals",
     "plans",
+    "executions",
     "demo_users",
     "system_settings",
 )

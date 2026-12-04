@@ -23,8 +23,8 @@ class SqlIdempotencyStore:
             status_code=row.response_status, body=row.response_body, request_hash=row.request_hash
         )
 
-    def put(self, key: str, scope: str, request_hash: str, response: StoredResponse) -> None:
-        self._s.execute(
+    def put(self, key: str, scope: str, request_hash: str, response: StoredResponse) -> bool:
+        inserted = self._s.execute(
             insert(IdempotencyKeyRow)
             .values(
                 key=key,
@@ -34,10 +34,12 @@ class SqlIdempotencyStore:
                 response_body=_jsonable(dict(response.body)),
             )
             .on_conflict_do_nothing(index_elements=["key"])
-        )
+            .returning(IdempotencyKeyRow.key)
+        ).first()
         row = self._s.get(IdempotencyKeyRow, key, populate_existing=True)
         if row is None or row.request_hash != request_hash or row.scope != scope:
             raise IdempotencyKeyReused(key)
+        return inserted is not None
 
     def update(self, key: str, response: StoredResponse) -> None:
         row = self._s.get(IdempotencyKeyRow, key, populate_existing=True)

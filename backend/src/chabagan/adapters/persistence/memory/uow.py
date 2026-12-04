@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from chabagan.adapters.persistence.memory.events import InMemoryEventStore
+from chabagan.adapters.persistence.memory.executions import InMemoryExecutionStore
 from chabagan.adapters.persistence.memory.idempotency import InMemoryIdempotencyStore
 from chabagan.adapters.persistence.memory.incidents import InMemoryIdAllocator, InMemoryIncidentProjection
 from chabagan.adapters.persistence.memory.outbox import InMemoryOutbox
@@ -21,6 +22,7 @@ _STATE = {
     "projection": ("rows",),
     "ids": ("counters",),
     "plans": ("items", "records"),
+    "executions": ("items",),
 }
 
 
@@ -40,8 +42,10 @@ class InMemoryUnitOfWork:
         projection: InMemoryIncidentProjection,
         ids: InMemoryIdAllocator,
         plans: InMemoryPlanStore,
+        executions: InMemoryExecutionStore,
         lock: threading.RLock,
     ) -> None:
+        self.executions = executions
         self.plans = plans
         self.events = events
         self.outbox = outbox
@@ -60,6 +64,7 @@ class InMemoryUnitOfWork:
             InMemoryIncidentProjection(),
             InMemoryIdAllocator(),
             InMemoryPlanStore(),
+            InMemoryExecutionStore(),
             threading.RLock(),
         )
         return lambda: cls(*parts)
