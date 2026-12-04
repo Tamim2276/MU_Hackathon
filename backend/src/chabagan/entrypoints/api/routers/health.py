@@ -43,9 +43,21 @@ def system_status(request: Request) -> dict[str, Any]:
         "outbox": flags.get("outbox"),
         "kill_switch": bool(autonomy.get("kill_switch", False)),
         "autonomy_default": autonomy.get("default"),
-        "worker_heartbeat_age_s": None,  # not measured yet: the worker writes no heartbeat
+        "worker_heartbeat_age_s": None,
         "ai": _ai_status(container),
+        **_ops_block(container),
     }
+
+
+def _ops_block(container: Any) -> dict[str, Any]:
+    """Worker heartbeat age, own SLO and alert states (A8); empty when the ops store is unavailable."""
+    service = _get(container, "ops_service")
+    if service is None:
+        return {}
+    try:
+        return dict(service.status_block())
+    except Exception as err:  # status must stay readable whatever is broken
+        return {"ops_error": type(err).__name__}
 
 
 def _ai_status(container: Any) -> dict[str, Any] | None:
@@ -75,5 +87,5 @@ def _decision_flags(request: Request) -> dict[str, Any]:
 def _get(container: Any, name: str) -> Any:
     try:
         return container.get(name)
-    except KeyError:
+    except Exception:  # not registered, or its factory failed (e.g. no database): treat as absent
         return None

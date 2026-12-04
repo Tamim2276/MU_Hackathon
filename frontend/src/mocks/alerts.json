@@ -1,0 +1,79 @@
+{
+  "alerts": [
+    {
+      "name": "page_burn",
+      "state": "firing",
+      "fired_at": "2026-12-04T19:20:05Z",
+      "cleared_at": null,
+      "condition": "a paging burn-rate tier fired (indicator decision: page) in the last 5 min",
+      "window_seconds": 300,
+      "recovery_condition": "no paging decision for 5 min",
+      "recovery_seconds": 300
+    },
+    {
+      "name": "worker_stalled",
+      "state": "resolved",
+      "fired_at": "2026-12-04T19:02:10Z",
+      "cleared_at": "2026-12-04T19:05:40Z",
+      "condition": "worker heartbeat older than 30 s (dead-man's switch) or the oldest pending outbox row older than 60 s",
+      "window_seconds": 60,
+      "recovery_condition": "heartbeat fresh and outbox drained for 1 min",
+      "recovery_seconds": 60
+    },
+    {
+      "name": "self_heal_reverted_platform_action",
+      "state": "ok",
+      "fired_at": null,
+      "cleared_at": null,
+      "condition": "a self-healing controller reverted a platform change (self_heal_reverted)",
+      "window_seconds": 600,
+      "recovery_condition": "no new revert for 10 min",
+      "recovery_seconds": 600
+    }
+  ],
+  "episodes": [
+    {
+      "id": 2,
+      "name": "page_burn",
+      "state": "firing",
+      "fired_at": "2026-12-04T19:20:05Z",
+      "cleared_at": null,
+      "last_true_at": "2026-12-04T19:21:05Z",
+      "evidence": {
+        "fired": {
+          "snapshot_id": 41,
+          "run_id": "RUN-0001",
+          "service": "payments-api",
+          "fired_tiers": [1],
+          "reason": "tier 1 fired"
+        }
+      },
+      "condition": "a paging burn-rate tier fired (indicator decision: page) in the last 5 min",
+      "window_seconds": 300,
+      "recovery_condition": "no paging decision for 5 min"
+    },
+    {
+      "id": 1,
+      "name": "worker_stalled",
+      "state": "resolved",
+      "fired_at": "2026-12-04T19:02:10Z",
+      "cleared_at": "2026-12-04T19:05:40Z",
+      "last_true_at": "2026-12-04T19:04:40Z",
+      "evidence": {
+        "fired": {
+          "why": "heartbeat stale",
+          "heartbeat_age_s": 34.2,
+          "outbox_depth": 1,
+          "outbox_oldest_age_s": 12.0
+        },
+        "cleared": {
+          "why": "healthy",
+          "heartbeat_age_s": 3.1
+        }
+      },
+      "condition": "worker heartbeat older than 30 s (dead-man's switch) or the oldest pending outbox row older than 60 s",
+      "window_seconds": 60,
+      "recovery_condition": "heartbeat fresh and outbox drained for 1 min"
+    }
+  ]
+}
