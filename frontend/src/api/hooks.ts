@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
 import type {
   DashboardSummary,
+  IncidentDetail,
   IncidentSummary,
+  IndicatorSnapshot,
   Run,
   ScenarioInfo,
   StartRunRequest,
@@ -59,4 +61,26 @@ export function useStartRun() {
 /** GET /incidents with filters (status / severity / service / run); polled every 5 s. */
 export function useIncidents(path: string) {
   return useApiGet<IncidentSummary[]>(path, { refetchMs: 5000 });
+}
+
+/** GET /incidents/{id}; polled every 3 s so status moves show up while the worker acts. */
+export function useIncident(id: string) {
+  return useApiGet<IncidentDetail>(`/incidents/${encodeURIComponent(id)}`, {
+    refetchMs: 3000,
+  });
+}
+
+/** GET /indicators — the latest snapshot of a run + service (Overview tab). */
+export function useIndicator(
+  runId: string | undefined,
+  service: string | undefined,
+) {
+  const qs = new URLSearchParams({
+    run_id: runId ?? "",
+    service: service ?? "",
+  });
+  return useApiGet<IndicatorSnapshot>(`/indicators?${qs.toString()}`, {
+    refetchMs: 5000,
+    enabled: !!runId && !!service,
+  });
 }

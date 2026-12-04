@@ -146,6 +146,19 @@ export type TierResult = {
   short_burn: number | null;
   fired: boolean;
   action: string;
+  note?: string;
+  /** Same tier under the other long-window reading (clean prior), when data is shorter than the window. */
+  long_clean_prior?: number | null;
+  short_clean_prior?: number | null;
+};
+
+export type ExclusionResult = {
+  rule_id: string;
+  enabled: boolean;
+  removed: number;
+  sli_without: number | null;
+  error_rate_without: number | null;
+  description?: string;
 };
 
 export type IndicatorSnapshot = {
@@ -157,8 +170,40 @@ export type IndicatorSnapshot = {
   sli: number | null;
   error_rate: number | null;
   totals: { seen: number; user_visible: number; user_visible_errors: number };
-  single_window_burn: { window: string; burn: number | null };
+  single_window_burn: { window: string | null; burn: number | null };
   tiers: TierResult[];
+  /** Fields below are in every real snapshot (Yeaser, observe.py); optional so older mocks still type-check. */
+  kind?: string;
+  subject?: string | null;
+  as_of?: string;
+  path?: string;
+  exclusions?: ExclusionResult[];
+  assumption?: {
+    mode: string;
+    data_minutes: number;
+    alternative: { mode: string; long_burns: Record<string, number | null> };
+    note: string;
+  };
+  budget?: {
+    allowed_failures: number;
+    consumed: number;
+    consumed_pct: number;
+    remaining_pct: number;
+  } | null;
+  other_path?: {
+    path: string;
+    sli: number | null;
+    agrees: boolean | null;
+    note?: string;
+  };
+  decision?: {
+    page: boolean;
+    fired_tiers: number[];
+    severity_hint: string | null;
+    reason: string;
+  };
+  no_data?: boolean;
+  gaps?: string[];
 };
 
 /** Incident lifecycle (BUILD_PLAN 4.14) and severity labels (4.10). */
@@ -197,4 +242,33 @@ export type IncidentFilters = {
   severity: string;
   service: string;
   run_id: string;
+};
+
+/** GET /incidents/{id} (Ragib, schemas/incidents.py → incident_detail). Cause and impact come from
+ *  GET /evidence?incident_id= and the impact_assessed history event, not from this body. */
+export type IncidentDetail = {
+  id: string;
+  run_id: string;
+  service: string;
+  group_key: string;
+  summary: string;
+  status: IncidentStatus;
+  severity: Severity | null;
+  severity_reason: string | null;
+  processing: {
+    state: string | null;
+    ai_status: "ok" | "degraded" | "unavailable" | null;
+    answered_by: string | null;
+    fallback_from: string | null;
+  };
+  autonomy_level: string | null;
+  attribution: { id: string } | null;
+  plan: { id: string } | null;
+  escalation_reasons: string[];
+  reopen_count: number;
+  budget: { consumed: number | null; remaining: number | null };
+  version: number;
+  opened_at: string | null;
+  updated_at: string | null;
+  closed_at: string | null;
 };

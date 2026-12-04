@@ -28,3 +28,11 @@ describe("format", () => {
     expect(count(Number.NaN)).toBe("no data");
   });
 });
+
+describe("burn below 1×", () => {
+  it("keeps two significant digits so it never reads as 0×", () => {
+    expect(burn(0.06)).toBe("0.06×");
+    expect(burn(0.01)).toBe("0.01×");
+    expect(burn(0)).toBe("0×");
+  });
+});
