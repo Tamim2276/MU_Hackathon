@@ -1,0 +1,4 @@
+# Keep LF line endings on every OS (Makefile and shell scripts break with CRLF)
+* text=auto eol=lf
+*.png binary
+*.pdf binary

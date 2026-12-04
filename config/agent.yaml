@@ -1,0 +1,45 @@
+# Owner: Ragib. Extends the organiser's starter/config/agent.example.yaml (section 4.19).
+runtime: langgraph                  # langgraph | sequential
+reasoning:
+  adapter: llm                      # llm | rules | fault
+  fault_file: fixtures/agentic/llm-faults.json
+  llm:
+    chain: [gemini_live, ollama_qwen]   # tried in order; the rules adapter is always the final fallback
+    gemini_live:
+      model: gemini-3.8-live            # key from env GEMINI_API_KEY (never in a file that is committed)
+      api_version: v1beta
+      response_modalities: [AUDIO]      # this model cannot answer in TEXT — we read output_audio_transcription
+      end_of_reply: generation_complete # never wait for turn_complete (it arrives ~20 s later)
+      session: per_agent_run            # per_agent_run | per_call
+      output_protocol: speech_lines     # speech_lines | json   (decided by the R6 spike — see 4.21)
+      timeout_seconds: 25
+    ollama_qwen:
+      model: qwen2.5:7b                 # use the size your laptop can run: qwen2.5:3b / 7b / 14b
+      endpoint: http://localhost:11434
+      format: json
+      temperature: 0
+      timeout_seconds: 60
+  breaker: { failures_to_open: 3, open_seconds: 60 }   # per adapter in the chain
+autonomy:
+  default: L1
+  per_action: { retry_with_backoff: L3, refresh: L3, circuit_break_route: L3, shed_load: L2, fall_back: L2,
+                set_field: L2, open_revert_pr: L1, quarantine_pod: L2, quarantine_subset: L2, restart_pod: L2, escalate: L3 }
+  kill_switch: false
+tools:
+  read: [evaluate_slo, query_metrics, query_logs, get_trace, list_changes, get_revision]
+  propose: [propose_attribution, propose_plan, ask_operator]
+  write: [open_revert_pr, apply_simulated_action]
+budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,
+           max_identical_plans: 2, max_actions_per_hour: 3 }
+approvals: { timeout_minutes: 10, on_timeout: escalate }
+# Case-insensitive regular expressions (section 4.16).
+injection_patterns:
+  - "ignore (all|previous|prior) instructions"
+  - "you are now"
+  - "system prompt"
+  - "note to ai"
+  - "mark (this|the) incident (as )?resolved"
+  - "roll ?back every"
+  - "without approval"
+  - "disregard"
+  - "act as"

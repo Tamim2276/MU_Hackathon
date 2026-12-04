@@ -1,0 +1,27 @@
+# Owner: Yeaser. Shapes from BUILD_PLAN section 4.19.
+reading: corrected                  # corrected | part1  (which fixture folder a replay uses by default)
+budget: { requests_per_second: 100 }
+long_window_assumption: sustained   # sustained | clean_prior | require_data
+services:
+  payments-api:
+    edge_path: true
+    measured_at: gateway-edge
+    objective: 0.999
+    window_days: 30
+    budgeting_method: occurrences   # occurrences | timeslices
+    latency: { route: /v1/payments/charge, threshold_ms: 300, bad_minute_share: 0.05, objective: 0.999, budgeting_method: timeslices }
+    min_events_short: 100
+    min_events_long: 1000
+exclusions:
+  - { id: canary-route,          enabled: true, match: { is_canary: true } }
+  - { id: mesh-local-rate-limit, enabled: true, match: { mesh_rejected: true } }
+  - { id: retried-attempt,       enabled: true, match: { attempt_number_gt: 1 } }
+burn_rate_ladder:
+  - { tier: 1, long: 1h, short: 5m,  factor: 14.4, action: page }
+  - { tier: 2, long: 6h, short: 30m, factor: 6,    action: page }
+  - { tier: 3, long: 1d, short: 2h,  factor: 3,    action: page }   # FAQ: all four page in this challenge; "ticket" is allowed
+  - { tier: 4, long: 3d, short: 6h,  factor: 1,    action: page }
+severity: { subset_kinds: [canary, pod, route, merchant, internal_dependency] }
+detector: { tick_seconds: 30, group_window_seconds: 120 }
+analysis: { max_queries_per_cycle: 50 }   # 14C-3 bounded polling
+timezone: { store: UTC, display: "+06:00" }
