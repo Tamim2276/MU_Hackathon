@@ -9,6 +9,7 @@ import {
   useIncidentAttribution,
   usePlans,
   useProposePlan,
+  useProposePlanFromCause,
 } from "@/api/hooks";
 import type {
   Execution,
@@ -110,7 +111,8 @@ export function ProposePlan({ incident }: { incident: IncidentDetail }) {
   const { role } = useRole();
   const { showError } = useToast();
   const attribution = useIncidentAttribution(incident.id);
-  const propose = useProposePlan(incident.id);
+  const fromCause = useProposePlanFromCause(incident.id);
+  const manual = useProposePlan(incident.id);
   const allowed = can(role, "approve_action");
   const [mechanism, setMechanism] = useState<Mechanism | "">("");
   const [adapter, setAdapter] = useState<"simulated_cluster" | "git_pr">(
@@ -128,33 +130,37 @@ export function ProposePlan({ incident }: { incident: IncidentDetail }) {
     );
   const a = attribution.data;
   if (!a) return <p className="text-sm text-slate-700">Loading the cause…</p>;
-  const chosen = mechanism || suggestMechanism(a);
+  const pr = a.plan_request;
+  const chosen =
+    mechanism ||
+    (pr?.mechanism as Mechanism | undefined) ||
+    suggestMechanism(a);
   const body = planCreateFrom(a, chosen, adapter);
+  const busy = fromCause.isPending || manual.isPending;
+  const gate = {
+    disabled: !allowed || busy,
+    title: allowed ? undefined : whoCan("approve_action"),
+  };
 
   return (
     <Card title="Propose a recovery plan" label="Propose plan">
       <p className="text-sm text-slate-700">
-        The planner turns the mechanism into actions on the recovery ladder
-        (least invasive first) and runs every action through the safety chain.
-        Nothing executes from here.
+        The planner turns the cause into actions on the recovery ladder (least
+        invasive first) and runs every action through the safety chain. Nothing
+        executes from here.
+      </p>
+      <p className="text-sm text-slate-900">
+        <span className="font-semibold">From the cause: </span>
+        {pr ? (
+          <>
+            mechanism <span className="font-mono">{pr.mechanism}</span> on{" "}
+            <span className="font-mono">{pr.target}</span>
+          </>
+        ) : (
+          <>no plan request recorded — choose the mechanism below</>
+        )}
       </p>
       <div className="flex flex-wrap items-end gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="label-caps">
-            Mechanism (suggested from the cause)
-          </span>
-          <select
-            aria-label="Mechanism"
-            value={chosen}
-            onChange={(e) => setMechanism(e.target.value as Mechanism)}
-          >
-            {MECHANISMS.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="label-caps">Remediation path</span>
           <select
@@ -168,29 +174,64 @@ export function ProposePlan({ incident }: { incident: IncidentDetail }) {
             <option value="git_pr">Git pull request</option>
           </select>
         </label>
-      </div>
-      <p className="text-sm text-slate-900">
-        <span className="font-semibold">Target: </span>
-        <span className="font-mono">{body.target || "—"}</span>
-        {body.changes.length > 0 && (
-          <span className="text-slate-700">
-            {" "}
-            ·{" "}
-            {body.changes
-              .map((c) => `${c.field} ${c.previous}→${c.current}`)
-              .join(", ")}
-          </span>
+        {pr && (
+          <button
+            type="button"
+            className="btn-primary"
+            {...gate}
+            onClick={() =>
+              fromCause.mutate(
+                { remediation_adapter: adapter },
+                { onError: showError },
+              )
+            }
+          >
+            {fromCause.isPending ? "Proposing…" : "Propose plan from the cause"}
+          </button>
         )}
-      </p>
-      <button
-        type="button"
-        className="btn-primary self-start"
-        disabled={!allowed || propose.isPending}
-        title={allowed ? undefined : whoCan("approve_action")}
-        onClick={() => propose.mutate(body, { onError: showError })}
-      >
-        {propose.isPending ? "Proposing…" : "Propose plan"}
-      </button>
+      </div>
+      <details className="text-sm" open={!pr}>
+        <summary className="cursor-pointer text-slate-800">
+          Choose the mechanism yourself
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="label-caps">Mechanism</span>
+            <select
+              aria-label="Mechanism"
+              value={chosen}
+              onChange={(e) => setMechanism(e.target.value as Mechanism)}
+            >
+              {MECHANISMS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-slate-900">
+            <span className="font-semibold">Target: </span>
+            <span className="font-mono">{body.target || "—"}</span>
+            {body.changes.length > 0 && (
+              <span className="text-slate-700">
+                {" "}
+                ·{" "}
+                {body.changes
+                  .map((c) => `${c.field} ${c.previous}→${c.current}`)
+                  .join(", ")}
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            className="btn-primary self-start"
+            {...gate}
+            onClick={() => manual.mutate(body, { onError: showError })}
+          >
+            {manual.isPending ? "Proposing…" : "Propose plan"}
+          </button>
+        </div>
+      </details>
       {!allowed && (
         <p className="text-sm text-slate-700">{whoCan("approve_action")}</p>
       )}

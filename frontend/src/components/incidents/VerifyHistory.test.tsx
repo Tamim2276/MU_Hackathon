@@ -246,7 +246,16 @@ describe("READ-ONLY", () => {
         ),
       ),
     );
-    render(<LiveBanners mockData={false} />);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <RoleProvider>
+        <QueryClientProvider client={client}>
+          <LiveBanners mockData={false} />
+        </QueryClientProvider>
+      </RoleProvider>,
+    );
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => {
       await apiFetch("/incidents/INC-0007/actions", {
