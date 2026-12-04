@@ -33,6 +33,7 @@ from chabagan.domain.attribution.attribution import Attribution, downgrade, subj
 from chabagan.domain.attribution.candidates import search
 from chabagan.domain.attribution.evidence import link_evidence
 from chabagan.domain.attribution.failure_modes import MESH_FLAGS, failure_signature, from_log, from_span
+from chabagan.domain.attribution.mechanisms import plan_mechanism
 from chabagan.domain.attribution.ranking import decide, observed_from
 from chabagan.domain.shared.errors import NotFound
 from chabagan.domain.shared.serial import jsonable
@@ -215,6 +216,8 @@ class AttributeCause:
             injections=sorted({ref for a in answers for ref in a.injections}),
             as_of=as_of,
             service=service,
+            mechanisms=list(claim.mechanisms) if claim else [],
+            plan_request=_plan_request(decision, claim, kind, name, field_changes, service, evidence.missing),
         )
 
     # ------------------------------------------------------------------------------------------------------
@@ -299,3 +302,32 @@ def _below(value: Any, rule: Mapping[str, float]) -> bool:
         return "min" in rule and float(value) < float(rule["min"])
     except (TypeError, ValueError):
         return False
+
+
+def _plan_request(
+    decision: Any,
+    claim: Any,
+    kind: str | None,
+    name: str | None,
+    changes: list[Any],
+    service: str,
+    missing: list[str],
+) -> dict[str, Any]:
+    """The body the UI sends to POST /incidents/{id}/plans for this attribution (plan names, section 4.11).
+
+    Only an ATTRIBUTED cause gets a corrective plan; anything else gets `insufficient_evidence`, which the
+    plan builder turns into an escalation that lists what is missing.
+    """
+    mechanism = plan_mechanism(decision.status, decision.cause_kind, list(claim.mechanisms) if claim else [])
+    corrective = mechanism != "insufficient_evidence"
+    target = f"{kind}/{name}" if corrective and kind and name else f"service/{service}"
+    by_change = corrective and decision.cause_kind == "change"
+    return {
+        "mechanism": mechanism,
+        "target": target,
+        "target_service": name if by_change and name else service,
+        "changes": [
+            {"field": c.field, "previous": c.previous, "current": c.current} for c in changes if corrective
+        ],
+        "missing": [] if corrective else list(missing),
+    }

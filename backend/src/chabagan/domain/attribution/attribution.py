@@ -44,6 +44,8 @@ class Attribution:
     injections: list[str] = field(default_factory=list)  # evidence refs whose text tried to instruct the AI
     as_of: datetime | None = None
     service: str | None = None
+    mechanisms: list[str] = field(default_factory=list)  # catalogue ids of the claim (or top alternative)
+    plan_request: dict[str, Any] = field(default_factory=dict)  # body for POST /incidents/{id}/plans
 
     @property
     def target(self) -> str | None:

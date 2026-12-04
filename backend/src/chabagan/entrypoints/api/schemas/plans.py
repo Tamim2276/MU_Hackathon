@@ -16,8 +16,9 @@ _REVERSIBLE = {"yes": True, "no": False}
 class PlanCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    mechanism: str
-    target: str
+    # leave mechanism out to use the latest attribution's plan_request (mechanism, target, changes)
+    mechanism: str | None = None
+    target: str | None = None
     target_service: str | None = None
     changes: list[FieldChangeIn] = Field(default_factory=list)
     remediation_adapter: Literal["simulated_cluster", "git_pr"] = "simulated_cluster"

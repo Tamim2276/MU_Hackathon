@@ -137,6 +137,35 @@ CATALOGUE: tuple[Mechanism, ...] = (
     ),
 )
 
+# Catalogue mechanism -> the plan catalogue's name (section 4.11), so a plan can be built straight from an
+# attribution. Non-change causes map by cause kind; anything not ATTRIBUTED gets no corrective plan.
+PLAN_MECHANISM: dict[str, str] = {
+    "pool_connections_lowered": "pool_limit_lowered",
+    "pending_limit_lowered": "pool_limit_lowered",
+    "h2_active_limit_lowered": "pool_limit_lowered",
+    "outlier_ejection_tightened": "outlier_settings",
+    "outlier_ejection_widened": "outlier_settings",
+    "retries_raised": "retries_amplified",
+    "timeout_lowered": "retries_amplified",
+    "limiter_tightened": "limiter_tightened",
+    "limiter_bucket_shrunk": "limiter_tightened",
+    "canary_version_changed": "canary_failing",
+    "upstream_flag_or_config": "flag_configmap",
+}
+PLAN_BY_CAUSE: dict[str, str] = {"pod": "pod_crash_loop", "dependency": "dependency_saturation"}
+NO_PLAN_MECHANISM = "insufficient_evidence"
+
+
+def plan_mechanism(decision: str, cause_kind: str, mechanisms: list[str]) -> str:
+    """The plan catalogue name for this attribution: only an ATTRIBUTED cause gets a corrective plan."""
+    if decision != "ATTRIBUTED":
+        return NO_PLAN_MECHANISM
+    if cause_kind in PLAN_BY_CAUSE:
+        return PLAN_BY_CAUSE[cause_kind]
+    names = [PLAN_MECHANISM[m] for m in mechanisms if m in PLAN_MECHANISM]
+    return names[0] if names else NO_PLAN_MECHANISM
+
+
 _INDEX = re.compile(r"\[\d+\]")
 
 
