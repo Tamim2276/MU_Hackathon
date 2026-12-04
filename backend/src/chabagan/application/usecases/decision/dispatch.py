@@ -112,6 +112,7 @@ class Dispatcher:
         ]
         done: list[RemediationCommand] = []
         befores, afters = [], []
+        pending: list[tuple[str, str | None]] = []  # Git PR path: (why, PR id) per merged, unsynced change
         for cmd in commands:
             try:
                 result = self._remediation.apply(cmd)
@@ -123,6 +124,14 @@ class Dispatcher:
             if error is not None:
                 for undo in reversed(done):
                     self._remediation.compensate(undo)
+                if result is not None and result.handle and "CI rejected" in (result.error or ""):
+                    incident.record_action_event(
+                        event_type=EventType.PR_CI_FAILED,
+                        action_id=action.id,
+                        note=result.error or "",
+                        by=by,
+                        pr=result.handle,
+                    )
                 if done:
                     incident.record_action_event(
                         event_type=EventType.ACTION_COMPENSATED,
@@ -141,6 +150,22 @@ class Dispatcher:
             done.append(cmd)
             befores.append(f"{cmd.field.rsplit('.', 1)[-1]}={result.before}")
             afters.append(f"{cmd.field.rsplit('.', 1)[-1]}={result.after}")
+            if result.pending:
+                pending.append((result.pending, result.handle))
+        if pending:  # merged in Git, not live yet: the incident stays EXECUTING until the sync is confirmed
+            for why, handle in pending:
+                incident.record_action_event(
+                    event_type=EventType.PR_MERGED, action_id=action.id, note=why, by=by, pr=handle or ""
+                )
+            waiting = replace(
+                execution,
+                status="awaiting_sync",
+                before_value=", ".join(befores),
+                after_value=", ".join(afters),
+                handle=", ".join(h for _, h in pending if h),
+            )
+            uow.executions.save(waiting)
+            return waiting
         if incident.status is IncidentStatus.EXECUTING:
             incident.mark_executed(action_id=action.id, by=by)
         applied = replace(

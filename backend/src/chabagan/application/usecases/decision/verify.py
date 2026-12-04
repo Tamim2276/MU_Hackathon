@@ -153,8 +153,7 @@ class Verifier:
         for execution, action in steps:
             if execution.status != "applied":
                 return False  # a controller reverted it
-            if not action.out_of_band:
-                continue
+            # out-of-band edits and synced Git reverts alike: the live value must be the one we set
             for target_field, value in field_changes(action) if action.params.get("fields") else []:
                 if self._world.read(run_id, action.target, target_field) != value:
                     return False

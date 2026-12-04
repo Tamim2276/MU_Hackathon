@@ -58,6 +58,9 @@ class EventType(StrEnum):
     AI_UNAVAILABLE = "ai_unavailable"
     SELF_HEAL_REVERTED = "self_heal_reverted"
     SYNC_SKIPPED = "sync_skipped"  # a deny sync window held a controller back (plan 4.12)
+    PR_MERGED = "pr_merged"  # R11: revert PR passed CI and merged; waiting for the controller sync
+    PR_CI_FAILED = "pr_ci_failed"  # R11: CI rejected the revert PR; the PR was closed
+    SYNC_CONFIRMED = "sync_confirmed"  # R11: the merged revert reached the cluster
     EVIDENCE_GAP_REPORTED = "evidence_gap_reported"
     CORRECTION_RECORDED = "correction_recorded"
     REVIEW_GENERATED = "review_generated"

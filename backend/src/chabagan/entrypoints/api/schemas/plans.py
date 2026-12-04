@@ -21,7 +21,8 @@ class PlanCreate(BaseModel):
     target: str | None = None
     target_service: str | None = None
     changes: list[FieldChangeIn] = Field(default_factory=list)
-    remediation_adapter: Literal["simulated_cluster", "git_pr"] = "simulated_cluster"
+    # None = config/platform.yaml `remediation.adapter` (R11 S3 swap: simulated_cluster <-> git_pr)
+    remediation_adapter: Literal["simulated_cluster", "git_pr"] | None = None
     missing: list[str] = Field(default_factory=list)
 
 

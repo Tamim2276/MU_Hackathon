@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     instance_id: str = "local"
     fault_audit_store_down: bool = False
     fault_request_path_down: bool = False
+    gitops_dir: str = ""  # R11 local GitOps repos; empty = <repo>/var/gitops
 
     @property
     def gemini_configured(self) -> bool:
@@ -56,3 +57,9 @@ class Settings(BaseSettings):
     @property
     def fixtures_path(self) -> Path:
         return resolve_dir(self.fixtures_dir)
+
+    @property
+    def gitops_path(self) -> Path:
+        if self.gitops_dir:
+            return Path(self.gitops_dir).resolve()
+        return self.fixtures_path.parent / "var" / "gitops"
