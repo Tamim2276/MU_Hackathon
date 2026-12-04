@@ -161,3 +161,10 @@ def test_readyz_and_system_status() -> None:
     assert r.status_code == 200 and r.json()["status"] == "ready"
     status = client.get("/system/status").json()
     assert status["read_only"] is False and "outbox" in status and "app_version" in status
+
+
+def test_incident_header_names_which_reasoning_adapter_answered() -> None:
+    """§7: the header says which model wrote the attribution (rules here: no Gemini key in tests)."""
+    _, _, inc, client = _incident("A")
+    processing = client.get(f"/incidents/{inc}", headers=SRE).json()["processing"]
+    assert processing["answered_by"] == "rules"
