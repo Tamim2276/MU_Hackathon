@@ -14,3 +14,6 @@ tsdb-*/
 .DS_Store
 *.egg-info/
 .import_linter_cache/
+
+# files Claude sends to the desktop app land here; never commit them
+Claude outputs/

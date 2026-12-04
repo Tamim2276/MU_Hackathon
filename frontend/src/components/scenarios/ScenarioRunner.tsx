@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { useRuns, useScenarios, useStartRun } from "@/api/hooks";
+import { useIncidents, useRuns, useScenarios, useStartRun } from "@/api/hooks";
 import type { Reading, ScenarioInfo } from "@/api/types";
 import { useRole } from "@/components/RoleProvider";
 import { useToast } from "@/components/Toast";
@@ -27,6 +27,7 @@ export function ScenarioRunner() {
   const { showError } = useToast();
   const scenarios = useScenarios();
   const runs = useRuns();
+  const incidents = useIncidents("/incidents");
   const start = useStartRun();
   const [reading, setReading] = useState<"corrected" | "part1">("corrected");
   const [speed, setSpeed] = useState(10);
@@ -138,7 +139,9 @@ export function ScenarioRunner() {
 
       <section aria-label="Runs">
         <h2 className="label-caps mb-2">Runs</h2>
-        {runs.data && <RunsTable runs={runs.data} />}
+        {runs.data && (
+          <RunsTable runs={runs.data} incidents={incidents.data ?? []} />
+        )}
         {runs.error && (
           <p role="alert">Could not load runs: {runs.error.message}</p>
         )}

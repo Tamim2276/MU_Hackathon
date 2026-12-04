@@ -1,4 +1,8 @@
-import type { Run } from "@/api/types";
+import Link from "next/link";
+
+import type { IncidentSummary, Run } from "@/api/types";
+import { StatusBadge } from "@/components/StatusBadge";
+import { severityTone } from "@/lib/incidents";
 import { toBst } from "@/lib/time";
 
 /** Share of the fixture window the scenario clock has passed (0–100). */
@@ -14,7 +18,23 @@ export function progressPct(run: Run): number {
   );
 }
 
-export function RunsTable({ runs }: { runs: Run[] }) {
+/** Incidents opened by one run, newest first (so a replay leads straight to what it caused). */
+export function incidentsOf(
+  runId: string,
+  incidents: IncidentSummary[],
+): IncidentSummary[] {
+  return incidents
+    .filter((i) => i.run_id === runId)
+    .sort((a, b) => b.id.localeCompare(a.id));
+}
+
+export function RunsTable({
+  runs,
+  incidents = [],
+}: {
+  runs: Run[];
+  incidents?: IncidentSummary[];
+}) {
   if (runs.length === 0)
     return (
       <p className="text-sm text-slate-600">
@@ -32,6 +52,7 @@ export function RunsTable({ runs }: { runs: Run[] }) {
           <th>Scenario clock</th>
           <th>Progress</th>
           <th>Speed</th>
+          <th>Incidents</th>
         </tr>
       </thead>
       <tbody>
@@ -56,6 +77,29 @@ export function RunsTable({ runs }: { runs: Run[] }) {
                 </div>
               </td>
               <td>{run.speed}×</td>
+              <td>
+                {incidentsOf(run.id, incidents).length === 0 ? (
+                  <span className="text-slate-600">
+                    {run.status === "replaying" ? "watching…" : "none"}
+                  </span>
+                ) : (
+                  <span className="flex flex-wrap gap-2">
+                    {incidentsOf(run.id, incidents).map((i) => (
+                      <Link
+                        key={i.id}
+                        href={`/incidents/${encodeURIComponent(i.id)}`}
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-800 hover:underline"
+                      >
+                        {i.id}
+                        <StatusBadge tone={severityTone(i.severity)}>
+                          {i.severity ?? "—"}
+                        </StatusBadge>
+                        →
+                      </Link>
+                    ))}
+                  </span>
+                )}
+              </td>
             </tr>
           );
         })}
