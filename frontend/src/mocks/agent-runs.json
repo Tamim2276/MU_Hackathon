@@ -1,0 +1,19 @@
+[
+  {
+    "id": "AGR-0002",
+    "incident_id": "INC-0007",
+    "runtime": "langgraph",
+    "reasoning_adapter": "llm",
+    "model": "gemini-3.8-live",
+    "autonomy_level": "L2",
+    "status": "waiting_human",
+    "started_at": "2026-12-02T20:04:40Z",
+    "ended_at": null,
+    "steps": 7,
+    "tool_calls": 9,
+    "tokens_in": 5200,
+    "tokens_out": 900,
+    "wall_ms": 41000,
+    "stop_reason": null
+  }
+]

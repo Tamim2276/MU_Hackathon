@@ -1,0 +1,16 @@
+[
+  {
+    "id": "COR-0001",
+    "incident_id": "INC-0007",
+    "target_kind": "intent",
+    "before": "mistake",
+    "after": "deliberate",
+    "pattern": "message contains 'during freeze'",
+    "actor": "demo-platform_engineer",
+    "role": "platform_engineer",
+    "rationale": "caps during the payment freeze are deliberate",
+    "active": true,
+    "created_at": "2026-12-02T20:30:00Z",
+    "reused_in": ["INC-0012"]
+  }
+]

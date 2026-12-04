@@ -1,0 +1,13 @@
+{
+  "attributions": 12,
+  "attribution_precision": 0.83,
+  "abstentions": 3,
+  "correct_abstention_rate": 1.0,
+  "evidence_links": 44,
+  "evidence_path_validity": 0.977,
+  "truth_sources": {
+    "operator": 5,
+    "labels": 10
+  },
+  "computed_at": "2026-12-02T21:00:00Z"
+}
