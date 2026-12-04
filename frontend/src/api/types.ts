@@ -8,23 +8,27 @@ export type ErrorBody = { error: string; message: string; detail: string };
 
 export type BreakerState = "closed" | "open" | "half_open" | "n/a";
 
+/** GET /system/status (health.py). Fields beyond id/version arrive as A7/A8 land, so they are optional. */
 export type SystemStatus = {
   instance_id: string;
   app_version: string;
-  instances: { id: string; version: string; ready: boolean }[];
-  database: string;
-  event_store_writable: boolean;
-  read_only: boolean;
-  worker: { heartbeat_age_s: number; healthy: boolean };
-  outbox: { depth: number; oldest_age_s: number };
-  telemetry: {
+  event_store_writable?: boolean | null;
+  read_only?: boolean | null;
+  read_only_reason?: string | null;
+  outbox?: { depth: number; oldest_age_s: number | null } | null;
+  kill_switch?: boolean;
+  autonomy_default?: string | null;
+  worker_heartbeat_age_s?: number | null;
+  instances?: { id: string; version: string; ready: boolean }[];
+  database?: string;
+  worker?: { heartbeat_age_s: number | null; healthy: boolean | null };
+  telemetry?: {
     mode: string;
     path_in_use: string;
     last_failover_at: string | null;
   };
-  ai: { chain: { adapter: string; breaker: BreakerState }[] };
-  kill_switch: boolean;
-  monitored_service: Record<string, string>;
+  ai?: { chain: { adapter: string; breaker: BreakerState }[] };
+  monitored_service?: Record<string, string>;
 };
 
 export type BurnWindow = { window: string; value: number | null };
@@ -67,7 +71,7 @@ export type DashboardSummary = {
 };
 
 /** GET /scenarios (Yeaser). Shape agreed by the UI; see contract note in the A3 PR. */
-export type Reading = "corrected" | "part1" | "advanced";
+export type Reading = "corrected" | "part1" | "advanced" | "variant";
 
 export type ScenarioInfo = {
   id: string;
@@ -329,6 +333,17 @@ export type Attribution = {
   injections: string[];
   as_of: string | null;
   service: string | null;
+  /** What the planner should do for this cause (Yeaser): POST /plans with {} uses it. */
+  plan_request?: {
+    mechanism: string;
+    target: string;
+    target_service?: string | null;
+    changes?: {
+      field: string;
+      previous: string | null;
+      current: string | null;
+    }[];
+  } | null;
 };
 
 export type Principal = { id: string; kind: string };

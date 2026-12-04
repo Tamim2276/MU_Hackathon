@@ -9,6 +9,7 @@ import type {
   ExecuteResponse,
   Plan,
   PlanCreateBody,
+  Reading,
   Attribution,
   AttributionDecisionBody,
   ChangeEvent,
@@ -49,8 +50,62 @@ export function useDashboardSummary() {
   return useApiGet<DashboardSummary>("/dashboard/summary", { refetchMs: 2000 });
 }
 
+/** A GET /scenarios row as Yeaser's API sends it: one row per scenario and reading. */
+type ScenarioRow = {
+  scenario: string;
+  reading: string;
+  kind: string;
+  title: string;
+  requirements?: string[];
+};
+
+/**
+ * Group the API's (scenario, reading) rows into one entry per scenario with its readings. Rows already
+ * in the grouped shape (mocks) pass through.
+ */
+export function normalizeScenarios(
+  rows: (ScenarioRow | ScenarioInfo)[],
+): ScenarioInfo[] {
+  const out = new Map<string, ScenarioInfo>();
+  for (const row of rows) {
+    if ("readings" in row) {
+      out.set(row.id, row);
+      continue;
+    }
+    const kind: ScenarioInfo["kind"] =
+      row.kind === "part1" || row.kind === "corrected"
+        ? "part1"
+        : row.kind === "advanced" ||
+            row.kind === "variant" ||
+            row.kind === "agentic"
+          ? row.kind
+          : "variant";
+    const prev = out.get(row.scenario);
+    const reading = row.reading as Reading;
+    if (prev) {
+      if (!prev.readings.includes(reading)) prev.readings.push(reading);
+    } else {
+      out.set(row.scenario, {
+        id: row.scenario,
+        title: row.title,
+        kind,
+        readings: [reading],
+        requirements: row.requirements ?? [],
+      });
+    }
+  }
+  return [...out.values()];
+}
+
 export function useScenarios() {
-  return useApiGet<ScenarioInfo[]>("/scenarios");
+  const { role } = useRole();
+  return useQuery({
+    queryKey: ["/scenarios", role],
+    queryFn: async () =>
+      normalizeScenarios(
+        await apiFetch<(ScenarioRow | ScenarioInfo)[]>("/scenarios", { role }),
+      ),
+  });
 }
 
 /** Runs table with the scenario clock; polled every 2 s while replays advance. */
@@ -239,5 +294,26 @@ export function useCloseIncident(incidentId: string) {
 export function useEvidenceItem(runId: string, ref: string) {
   return useApiGet<EvidenceLookup>(
     `/evidence/${encodeURIComponent(runId)}/${encodeURIComponent(ref)}`,
+  );
+}
+
+/** POST /incidents/{id}/{escalate|resume|reopen} {reason} — human hand-over (closure.py). */
+export function useIncidentReason(
+  incidentId: string,
+  verb: "escalate" | "resume" | "reopen",
+) {
+  return useIncidentMutation<{ reason: string }, unknown>(
+    incidentId,
+    "POST",
+    `/${verb}`,
+  );
+}
+
+/** POST /incidents/{id}/plans {} — the planner reads the attribution's plan_request. */
+export function useProposePlanFromCause(incidentId: string) {
+  return useIncidentMutation<Partial<PlanCreateBody>, Plan>(
+    incidentId,
+    "POST",
+    "/plans",
   );
 }

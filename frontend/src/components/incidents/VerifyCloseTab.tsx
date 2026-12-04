@@ -17,6 +17,8 @@ import { can, whoCan } from "@/lib/permissions";
 import { toBstDateTime } from "@/lib/time";
 import { closeBlockedReason, verifyState } from "@/lib/verify";
 
+import { HandOver } from "./HandOver";
+
 function Step({
   n,
   title,
@@ -239,6 +241,7 @@ export function VerifyCloseTab({ incident }: { incident: IncidentDetail }) {
           )}
         </section>
       )}
+      <HandOver incident={incident} />
     </div>
   );
 }

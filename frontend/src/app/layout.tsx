@@ -7,7 +7,7 @@ import { Nav, NavFallback } from "@/components/Nav";
 import { QueryProvider } from "@/components/QueryProvider";
 import { RoleProvider } from "@/components/RoleProvider";
 import { ToastProvider } from "@/components/Toast";
-import { TopBar } from "@/components/TopBar";
+import { LiveTopBar } from "@/components/LiveTopBar";
 
 import "./globals.css";
 
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <RoleProvider>
           <QueryProvider>
             <ToastProvider>
-              <TopBar />
+              <LiveTopBar />
               <Suspense fallback={<NavFallback />}>
                 <Nav />
               </Suspense>
