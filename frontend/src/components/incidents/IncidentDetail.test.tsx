@@ -8,7 +8,7 @@ import incidentMock from "@/mocks/incident.json";
 import indicatorMock from "@/mocks/indicators.json";
 import runsMock from "@/mocks/runs.json";
 
-import { IncidentDetailView } from "./IncidentDetailView";
+import { IncidentDetailView, defaultTab } from "./IncidentDetailView";
 import { IncidentHeader, modelText } from "./IncidentHeader";
 import {
   BurnTable,
@@ -144,6 +144,11 @@ describe("IncidentDetailView", () => {
     expect(
       await screen.findByRole("heading", { name: "INC-0007" }),
     ).toBeTruthy();
+    // AWAITING_APPROVAL opens on the Plan tab (where the next human step is)
+    expect(
+      screen.getByRole("tab", { name: "Plan & actions" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     expect(
       await screen.findByText("What each exclusion rule removed"),
     ).toBeTruthy();
@@ -177,5 +182,16 @@ describe("IncidentDetailView", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "incident INC-9999 not found",
     );
+  });
+});
+
+describe("defaultTab", () => {
+  it("opens where the next human step is", () => {
+    expect(defaultTab("DETECTED")).toBe("Overview");
+    expect(defaultTab("NEEDS_REVIEW")).toBe("Cause");
+    expect(defaultTab("AWAITING_APPROVAL")).toBe("Plan & actions");
+    expect(defaultTab("EXECUTING")).toBe("Plan & actions");
+    expect(defaultTab("VERIFYING")).toBe("Verify & close");
+    expect(defaultTab("RESOLVED")).toBe("Verify & close");
   });
 });

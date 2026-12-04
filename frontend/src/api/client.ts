@@ -1,6 +1,7 @@
 import { apiBase, isMockMode } from "@/api/config";
 import { findMock } from "@/api/mocks";
 import type { ErrorBody } from "@/api/types";
+import { clearReadOnly, markReadOnly } from "@/lib/readOnly";
 import type { RoleId } from "@/lib/roles";
 
 /** A failed call, carrying the §12 error body so the UI can show message + detail. */
@@ -106,6 +107,11 @@ export async function apiFetchWithStatus<T>(
       String(err),
     );
   }
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const err = await toApiError(res);
+    if (err.code === "READ_ONLY_MODE") markReadOnly();
+    throw err;
+  }
+  if (method !== "GET") clearReadOnly(); // a write went through: the audit store is reachable again
   return { status: res.status, body: (await res.json()) as T };
 }

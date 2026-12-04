@@ -225,3 +225,19 @@ export function useExecuteAction(incidentId: string) {
     onSuccess: () => client.invalidateQueries(),
   });
 }
+
+/** POST /incidents/{id}/closure {note} — human closure; 409 VERIFICATION_MISSING without a verification. */
+export function useCloseIncident(incidentId: string) {
+  return useIncidentMutation<{ note: string }, unknown>(
+    incidentId,
+    "POST",
+    "/closure",
+  );
+}
+
+/** GET /evidence/{run}/{ref} — one evidence item for the viewer page. */
+export function useEvidenceItem(runId: string, ref: string) {
+  return useApiGet<EvidenceLookup>(
+    `/evidence/${encodeURIComponent(runId)}/${encodeURIComponent(ref)}`,
+  );
+}
