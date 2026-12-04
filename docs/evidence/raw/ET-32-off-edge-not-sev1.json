@@ -1,0 +1,32 @@
+{
+  "id": "ET-32",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "impact/test_impact.py::test_et32_off_edge_service_is_never_sev1": "passed"
+  },
+  "observed": {
+    "workload": "synthetic: 50 failing settlement-service rows, a page tier fired on that service",
+    "edge_path": [
+      "gateway-edge",
+      "payments-api"
+    ],
+    "radius": {
+      "services": [],
+      "routes": [],
+      "pods": [],
+      "merchants": [],
+      "callers": [],
+      "off_edge": [
+        "settlement-service"
+      ]
+    },
+    "severity": {
+      "level": "SEV-3",
+      "reason": "errors off the edge path; users are not affected",
+      "impact_severity": "SEV-3",
+      "rule": 4
+    }
+  }
+}

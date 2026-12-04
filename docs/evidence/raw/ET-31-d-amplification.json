@@ -1,0 +1,102 @@
+{
+  "id": "ET-31",
+  "generated_at": "2026-12-04T14:25:36Z",
+  "commit": "2a22a62",
+  "seed": 20261203,
+  "tests": {
+    "impact/test_impact.py::test_d_amplification_both_readings[part1]": "passed",
+    "impact/test_impact.py::test_d_amplification_both_readings[corrected]": "passed"
+  },
+  "observed": {
+    "part1": {
+      "impact": {
+        "user_visible_requests": 30000,
+        "user_visible_errors": 1200,
+        "user_visible_rate": 0.04,
+        "internal_rate": 0.12,
+        "attempts": 32400,
+        "failed_attempts": 3600,
+        "amplification": {
+          "rq_total": 32400.0,
+          "rq_retry": 2400.0,
+          "part1_factor": 3.0,
+          "failed_attempt_rate": 0.1111,
+          "attempts_per_failed_request": 3.0,
+          "load_amplification": 1.08,
+          "method": "counters: attempts = envoy_cluster_upstream_rq_total (32400), retries = envoy_cluster_upstream_rq_retry (2400)"
+        },
+        "radius": {
+          "services": [
+            "payments-api"
+          ],
+          "routes": [
+            "/v1/payments/charge",
+            "/v1/payments/status",
+            "/v1/payments/refund"
+          ],
+          "pods": [],
+          "merchants": [],
+          "callers": [],
+          "off_edge": []
+        },
+        "counters": [
+          "MET-D1",
+          "MET-D2"
+        ],
+        "excluded": {}
+      },
+      "snapshot_totals": {
+        "seen": 32400,
+        "raw_errors": 3600,
+        "user_visible": 30000,
+        "user_visible_errors": 1200,
+        "removed": 2400
+      }
+    },
+    "corrected": {
+      "impact": {
+        "user_visible_requests": 30000,
+        "user_visible_errors": 1200,
+        "user_visible_rate": 0.04,
+        "internal_rate": 0.12,
+        "attempts": 32400,
+        "failed_attempts": 3600,
+        "amplification": {
+          "rq_total": 32400.0,
+          "rq_retry": 2400.0,
+          "part1_factor": 3.0,
+          "failed_attempt_rate": 0.1111,
+          "attempts_per_failed_request": 3.0,
+          "load_amplification": 1.08,
+          "method": "counters: attempts = envoy_cluster_upstream_rq_total (32400), retries = envoy_cluster_upstream_rq_retry (2400)"
+        },
+        "radius": {
+          "services": [
+            "payments-api"
+          ],
+          "routes": [
+            "/v1/payments/charge",
+            "/v1/payments/status",
+            "/v1/payments/refund"
+          ],
+          "pods": [],
+          "merchants": [],
+          "callers": [],
+          "off_edge": []
+        },
+        "counters": [
+          "MET-D1",
+          "MET-D2"
+        ],
+        "excluded": {}
+      },
+      "snapshot_totals": {
+        "seen": 32400,
+        "raw_errors": 3600,
+        "user_visible": 30000,
+        "user_visible_errors": 1200,
+        "removed": 2400
+      }
+    }
+  }
+}
