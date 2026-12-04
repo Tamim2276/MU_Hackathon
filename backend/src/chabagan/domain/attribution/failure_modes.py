@@ -115,6 +115,7 @@ class FailureSignature:
     supporting: list[str]  # evidence refs that carry the chosen mode
     propagated: list[str]  # failed calls with no flag that are explained by the chosen mode
     upstreams: list[str]
+    failing_services: list[str]  # services whose own server side produced the failure
     pods: list[str]
     subsets: list[str]
     disagreements: list[str] = field(default_factory=list)
@@ -250,6 +251,7 @@ def failure_signature(
         supporting=sorted(chosen_refs),
         propagated=sorted(propagated),
         upstreams=_sorted(o.upstream for o in chosen),
+        failing_services=_sorted(o.service for o in chosen if o.reporter == "destination"),
         pods=_sorted(o.pod for o in failed),
         subsets=_sorted(o.subset for o in failed),
         disagreements=disagreements,
