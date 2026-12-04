@@ -213,6 +213,26 @@ class IncidentService:
     def back_to_review(self, incident_id: str, question: str, actor: str) -> None:
         self._run(incident_id, actor, "agent", lambda inc, by: inc.ask_operator(question=question, by=by))
 
+    def answer_review(self, incident_id: str, answer: str, actor: str, role: str) -> None:
+        """The operator answers the agent's question: NEEDS_REVIEW -> ATTRIBUTING (R15)."""
+        self._run(incident_id, actor, role, lambda inc, by: inc.answer_review(answer=answer, by=by))
+
+    def record_guardrail(
+        self,
+        incident_id: str,
+        event_type: Any,
+        note: str,
+        payload: Mapping[str, Any],
+        actor: str = "guardrails",
+    ) -> None:
+        """injection_flagged / guardrail_rejected in the incident's history (R16)."""
+        self._run(
+            incident_id,
+            actor,
+            SYSTEM,
+            lambda inc, by: inc.record_guardrail(event_type=event_type, note=note, by=by, payload=payload),
+        )
+
     # ---------- built in later tasks ----------
 
     def propose_plan(self, incident_id: str, plan: Any, actor: str) -> str:

@@ -33,7 +33,12 @@ def system_status(request: Request) -> dict[str, Any]:
     container = request.app.state.container
     settings = _get(container, "settings")
     flags = _decision_flags(request)
-    autonomy = (_get(container, "agent_config") or {}).get("autonomy", {}) or {}
+    live = _get(container, "autonomy")  # operator changes (kill switch, levels) apply immediately
+    autonomy = (
+        live.snapshot()
+        if live is not None
+        else ((_get(container, "agent_config") or {}).get("autonomy", {}) or {})
+    )
     return {
         "instance_id": getattr(settings, "instance_id", "local"),
         "app_version": getattr(settings, "app_version", "unknown"),

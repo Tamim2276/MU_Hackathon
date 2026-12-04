@@ -90,3 +90,55 @@ def test_worker_loops_tick_and_extend_tail(container) -> None:
     assert container.get("run_repository").get(run.id).status == "tail"
     assert tail.extend_tails(container) > 0
     assert replay_ticker.LOOP.name == "replay_ticker" and tail.LOOP.name == "tail"
+
+
+class _FakeIncidents:
+    def __init__(self, statuses: list[str]) -> None:
+        self.statuses = statuses
+
+    def list(self, **_: object) -> list[dict[str, str]]:
+        return [{"status": s} for s in self.statuses]
+
+
+class _FakeContainer:
+    def __init__(self, statuses: list[str]) -> None:
+        self.incidents = _FakeIncidents(statuses)
+
+    def get(self, name: str) -> object:
+        assert name == "incident_service"
+        return self.incidents
+
+
+def _tail_run(minutes_after_end: int):
+    from types import SimpleNamespace
+
+    from chabagan.domain.shared.time import parse_instant
+
+    end = parse_instant("2026-12-02T20:05:00Z")
+    return SimpleNamespace(
+        id="RUN-X",
+        status="tail",
+        window_end=end,
+        clock_at=end + replay_ticker.timedelta(minutes=minutes_after_end),
+    )
+
+
+def test_tail_clock_holds_while_every_incident_waits_for_a_human() -> None:
+    run = _tail_run(5)
+    assert not replay_ticker.needs_clock(_FakeContainer(["AWAITING_APPROVAL"]), run)
+    assert not replay_ticker.needs_clock(_FakeContainer(["ATTRIBUTED", "RESOLVED", "ESCALATED"]), run)
+    # the fix is running or being verified: the tail must keep producing telemetry
+    assert replay_ticker.needs_clock(_FakeContainer(["EXECUTING"]), run)
+    assert replay_ticker.needs_clock(_FakeContainer(["AWAITING_APPROVAL", "VERIFYING"]), run)
+    assert replay_ticker.needs_clock(_FakeContainer(["DETECTED"]), run)
+
+
+def test_tail_without_an_incident_stops_after_the_idle_limit() -> None:
+    assert replay_ticker.needs_clock(_FakeContainer([]), _tail_run(5))
+    assert not replay_ticker.needs_clock(_FakeContainer([]), _tail_run(31))
+
+
+def test_replaying_runs_always_advance() -> None:
+    run = _tail_run(0)
+    run.status = "replaying"
+    assert replay_ticker.needs_clock(_FakeContainer(["AWAITING_APPROVAL"]), run)

@@ -368,6 +368,15 @@ class Incident:
             raise ValueError(f"{event_type} is not an action outcome event")
         self._record(event_type, by, note=note, payload={"action_id": action_id, **facts})
 
+    def record_guardrail(
+        self, *, event_type: EventType, note: str, by: Stamp, payload: Mapping[str, Any] | None = None
+    ) -> None:
+        """A guardrail outcome on this incident, without a status change (R16): injection_flagged or
+        guardrail_rejected. The text that triggered it stays evidence; nothing it says is obeyed."""
+        if event_type not in (E.INJECTION_FLAGGED, E.GUARDRAIL_REJECTED):
+            raise ValueError(f"{event_type} is not a guardrail event")
+        self._record(event_type, by, note=note, payload=dict(payload or {}))
+
     def record_replay(self, *, action_id: str, idempotency_key: str, by: Stamp) -> None:
         """A repeated request with the same key: no new effect, but the history shows it (ET-51)."""
         self._record(
