@@ -1,0 +1,185 @@
+{
+  "run": {
+    "id": "AGR-0002",
+    "incident_id": "INC-0007",
+    "runtime": "langgraph",
+    "status": "waiting_human",
+    "steps": 7,
+    "tool_calls": 9,
+    "tokens_in": 5200,
+    "tokens_out": 900,
+    "wall_ms": 41000,
+    "budget": {
+      "max_agent_steps": 12,
+      "max_tool_calls": 30,
+      "max_tokens": 60000,
+      "max_wall_clock_seconds": 300
+    },
+    "question": {
+      "id": "Q-0001",
+      "question": "Was the connection cap a deliberate freeze mitigation?",
+      "asked_at": "2026-12-02T20:05:00Z",
+      "answer": null
+    }
+  },
+  "steps": [
+    {
+      "step_no": 1,
+      "agent": "supervisor",
+      "node": "route",
+      "tool": null,
+      "arguments": {},
+      "model": null,
+      "fallback_from": null,
+      "input_digest": "sha256:01a…",
+      "reasoning_summary": "new incident: send to triage",
+      "result_summary": "situation new → triage",
+      "result_refs": [],
+      "guardrails": [
+        {
+          "layer": "budget",
+          "guard": "steps",
+          "verdict": "allow",
+          "reason": "1 of 12"
+        }
+      ],
+      "duration_ms": 40,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    {
+      "step_no": 2,
+      "agent": "triage",
+      "node": "measure",
+      "tool": "evaluate_slo",
+      "arguments": {
+        "service": "payments-api"
+      },
+      "model": null,
+      "fallback_from": null,
+      "input_digest": "sha256:4c2…",
+      "reasoning_summary": "is the user-visible SLO burning?",
+      "result_summary": "SLI 85.80%, burn 142×, tier 1 fired",
+      "result_refs": ["MET-A4"],
+      "guardrails": [
+        {
+          "layer": "tool",
+          "guard": "allowlist",
+          "verdict": "allow",
+          "reason": "read tool"
+        }
+      ],
+      "duration_ms": 120,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    {
+      "step_no": 3,
+      "agent": "investigator",
+      "node": "run_tool",
+      "tool": "query_logs",
+      "arguments": {
+        "service": "payments-api",
+        "window": "5m"
+      },
+      "model": "gemini-3.8-live",
+      "fallback_from": null,
+      "input_digest": "sha256:9f1…",
+      "reasoning_summary": "look for the proxy's reason for the 503s",
+      "result_summary": "2 lines, both 'reset reason: overflow'",
+      "result_refs": ["LOG-A1", "LOG-A2"],
+      "guardrails": [
+        {
+          "layer": "tool",
+          "guard": "allowlist",
+          "verdict": "allow",
+          "reason": "read tool"
+        },
+        {
+          "layer": "input",
+          "guard": "untrusted_wrap",
+          "verdict": "allow",
+          "reason": "no injection pattern"
+        }
+      ],
+      "duration_ms": 4100,
+      "tokens_in": 800,
+      "tokens_out": 120
+    },
+    {
+      "step_no": 4,
+      "agent": "attribution",
+      "node": "output_guard",
+      "tool": "propose_attribution",
+      "arguments": {
+        "object": "DestinationRule/ledger-service",
+        "change_ref": "CFG-014"
+      },
+      "model": "gemini-3.8-live",
+      "fallback_from": null,
+      "input_digest": "sha256:7d0…",
+      "reasoning_summary": "pool limit cut matches the UO overflow signal",
+      "result_summary": "proposed ATT-0003 (supported)",
+      "result_refs": ["MET-A4", "LOG-A1", "SPN-A3", "CFG-014"],
+      "guardrails": [
+        {
+          "layer": "output",
+          "guard": "evidence_ids_exist",
+          "verdict": "allow",
+          "reason": "4 of 4 refs exist in RUN-0001"
+        },
+        {
+          "layer": "output",
+          "guard": "no_invented_probability",
+          "verdict": "flag",
+          "reason": "'97% confident' stripped"
+        }
+      ],
+      "duration_ms": 6200,
+      "tokens_in": 2100,
+      "tokens_out": 420
+    },
+    {
+      "step_no": 5,
+      "agent": "supervisor",
+      "node": "route",
+      "tool": null,
+      "arguments": {},
+      "model": "gemini-3.8-live",
+      "fallback_from": null,
+      "input_digest": "sha256:9a3…",
+      "reasoning_summary": "AI suggested executor; not an allowed move after cause_found",
+      "result_summary": "chosen: impact",
+      "result_refs": [],
+      "guardrails": [
+        {
+          "layer": "policy",
+          "guard": "allowed_moves",
+          "verdict": "reject",
+          "reason": "executor is not allowed after cause_found"
+        }
+      ],
+      "duration_ms": 900,
+      "tokens_in": 300,
+      "tokens_out": 40
+    }
+  ],
+  "route_decisions": [
+    {
+      "step_no": 1,
+      "situation": "new",
+      "suggested": null,
+      "chosen": "triage",
+      "allowed": true,
+      "reason": "default move"
+    },
+    {
+      "step_no": 5,
+      "situation": "cause_found",
+      "suggested": "executor",
+      "chosen": "impact",
+      "allowed": false,
+      "reason": "executor is not an allowed move after cause_found"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "incident_id": "INC-0007",
+  "markdown": "## Timeline\n- 02:04 BST incident detected (tier 1)\n- 02:05 cause proposed: DestinationRule/ledger-service\n\n## What worked\n- the hold on a recent human change",
+  "generated_by": "rules",
+  "created_at": "2026-12-02T21:00:00Z"
+}

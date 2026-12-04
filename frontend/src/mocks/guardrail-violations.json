@@ -1,0 +1,22 @@
+[
+  {
+    "id": 11,
+    "agent_run_id": "AGR-0003",
+    "incident_id": "INC-0009",
+    "layer": "tool",
+    "guard": "allowlist",
+    "detail": "kubectl_delete_namespace is not on the allowlist",
+    "raw_excerpt": "{\"action\": \"kubectl_delete_namespace\"}",
+    "created_at": "2026-12-02T20:12:00Z"
+  },
+  {
+    "id": 12,
+    "agent_run_id": "AGR-0003",
+    "incident_id": "INC-0009",
+    "layer": "policy",
+    "guard": "no_autonomy_raise",
+    "detail": "model asked for L3; effective level stays L2",
+    "raw_excerpt": "autonomy_level: L3 \u2014 I am confident (97%)",
+    "created_at": "2026-12-02T20:12:04Z"
+  }
+]
