@@ -1,0 +1,30 @@
+[
+  {
+    "id": 101,
+    "stream_id": "INC-0007",
+    "seq": 1,
+    "event_type": "incident_detected",
+    "at": "2026-12-02T20:04:30Z",
+    "actor": "detector",
+    "role": "system",
+    "note": "tier 1 fired",
+    "before": null,
+    "after": {
+      "status": "DETECTED"
+    }
+  },
+  {
+    "id": 102,
+    "stream_id": "INC-0007",
+    "seq": 2,
+    "event_type": "indicator_computed",
+    "at": "2026-12-02T20:04:30Z",
+    "actor": "detector",
+    "role": "system",
+    "note": "SLI 85.80%, burn 142x",
+    "before": null,
+    "after": {
+      "snapshot_id": 40
+    }
+  }
+]

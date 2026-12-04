@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-02T20:05:00Z",
+  "telemetry_path": "fixture-db",
+  "read_only": false,
+  "ai_status": "ok",
+  "services": [
+    {
+      "service": "payments-api",
+      "run_id": "RUN-0005",
+      "request_rate_per_s": 100,
+      "user_visible_error_rate": 0.142,
+      "burn": {
+        "short": {
+          "window": "5m",
+          "value": 142
+        },
+        "long": {
+          "window": "1h",
+          "value": 142
+        },
+        "tier_fired": 1
+      },
+      "budget_remaining_pct": 98.36,
+      "excluded": {
+        "canary-route": 0,
+        "mesh-local-rate-limit": 0,
+        "retried-attempt": 0
+      }
+    }
+  ],
+  "incidents": {
+    "SEV-1": 1,
+    "SEV-2": 0,
+    "SEV-3": 0,
+    "UNATTRIBUTED": 0
+  },
+  "platform": {
+    "worker": {
+      "healthy": true,
+      "heartbeat_age_s": 3
+    },
+    "outbox": {
+      "depth": 0,
+      "oldest_age_s": 0
+    },
+    "actions": {
+      "succeeded": 4,
+      "failed": 1
+    },
+    "api": {
+      "request_rate_per_s": 3.2,
+      "p95_ms": 48
+    }
+  },
+  "alerts": [
+    {
+      "name": "page_burn",
+      "state": "firing",
+      "fired_at": "2026-12-02T20:04:30Z",
+      "cleared_at": null
+    }
+  ]
+}

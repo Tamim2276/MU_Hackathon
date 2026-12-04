@@ -20,4 +20,9 @@ describe("Banners", () => {
     expect(texts.some((t) => t?.includes("backup path"))).toBe(true);
     expect(texts.some((t) => t?.includes("AI degraded"))).toBe(true);
   });
+
+  it("labels mock data clearly", () => {
+    render(<Banners mockData />);
+    expect(screen.getByRole("status").textContent).toContain("MOCK DATA");
+  });
 });
