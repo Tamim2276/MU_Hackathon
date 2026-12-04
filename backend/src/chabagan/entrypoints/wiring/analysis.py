@@ -12,6 +12,7 @@ Optional names this module reads if another owner registers them: world_state, i
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Any
 
@@ -36,6 +37,7 @@ from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
 from chabagan.application.usecases.analysis.tail import ExtendTail
 
 MEMORY_URL = "memory://"
+log = logging.getLogger(__name__)
 
 
 def _store(c: Any) -> Any:
@@ -47,12 +49,33 @@ def _store(c: Any) -> Any:
     return SqlTelemetryStore(c.get("db_engine"))
 
 
-def _engine(c: Any) -> Any:
-    from chabagan.adapters.persistence.sqlalchemy.base import create_all, make_engine
+CONNECT_TIMEOUT_S = 5  # an unreachable PostgreSQL fails fast instead of hanging a request
 
-    engine = make_engine(c.get("settings").database_url)
+
+def _engine(c: Any) -> Any:
+    from sqlalchemy import create_engine
+
+    from chabagan.adapters.persistence.sqlalchemy.base import create_all
+
+    url = str(c.get("settings").database_url)
+    args = {"connect_timeout": CONNECT_TIMEOUT_S} if url.startswith("postgresql") else {}
+    engine = create_engine(url, pool_pre_ping=True, connect_args=args)
     create_all(engine)
     return engine
+
+
+def _dashboard(c: Any) -> Any:
+    """Zero-argument tile provider for /dashboard/summary. Database down -> no tiles (never invented)."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    def tiles() -> list[dict[str, Any]]:
+        try:
+            return dashboard_data(c.get("run_repository"), c.get("snapshots"), c.get("slo_config_source"))
+        except SQLAlchemyError as err:
+            log.warning("dashboard_data: database unavailable, no service tiles (%s)", type(err).__name__)
+            return []
+
+    return tiles
 
 
 def _memory(c: Any) -> bool:
@@ -161,12 +184,7 @@ def register(container: Any, settings: Any) -> None:
             c.get("slo_config_source"),
         ),
     )
-    container.provide(
-        "dashboard_data",
-        lambda c: (
-            lambda: dashboard_data(c.get("run_repository"), c.get("snapshots"), c.get("slo_config_source"))
-        ),
-    )
+    container.provide("dashboard_data", _dashboard)
     container.provide(
         "tail",
         lambda c: ExtendTail(TailGenerator(), c.get("telemetry_store"), c.get("run_repository"), world(c)),
