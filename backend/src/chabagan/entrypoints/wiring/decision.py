@@ -140,6 +140,14 @@ def _world(settings: Any) -> Any:
     return SqlWorldState(make_session_factory(engine))
 
 
+def _autonomy(c: Any) -> Any:
+    """Live autonomy (wiring/agent.py: operator changes and the kill switch apply at the next decision);
+    the static agent.yaml policy when only the decision wiring is loaded (e.g. in tests)."""
+    if c.has("autonomy"):
+        return c.get("autonomy")
+    return AutonomyPolicy.from_mapping(c.get("agent_config").get("autonomy", {}) or {})
+
+
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", _clock)
     container.provide("uow_factory", lambda c: _fail_closed(_uow_factory(settings), settings))
@@ -155,7 +163,7 @@ def register(container: Any, settings: Any) -> None:
             c.get("uow_factory"),
             c.get("decision_clock"),
             c.get("safety_config"),
-            AutonomyPolicy.from_mapping(c.get("agent_config").get("autonomy", {})),
+            _autonomy(c),
             approval_timeout_minutes=int(
                 c.get("agent_config").get("approvals", {}).get("timeout_minutes", 10)
             ),

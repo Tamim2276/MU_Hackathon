@@ -28,6 +28,9 @@ class Container:
         self.provide(name, factory)
         self._defaults.add(name)
 
+    def has(self, name: str) -> bool:
+        return name in self._factories
+
     def get(self, name: str) -> Any:
         if name not in self._instances:
             self._instances[name] = self._factories[name](self)

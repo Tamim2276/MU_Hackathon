@@ -1,5 +1,7 @@
 # Owner: Ragib. Extends the organiser's starter/config/agent.example.yaml (section 4.19).
 runtime: langgraph                  # langgraph | sequential
+supervisor: { ai_suggest: true }    # true: a suggester proposes the next agent, code allows it from ALLOWED_MOVES
+runner: { auto: false }             # true: the worker resumes the agent after each human decision
 reasoning:
   adapter: llm                      # llm | rules | fault
   fault_file: fixtures/agentic/llm-faults.json
@@ -30,7 +32,9 @@ tools:
   read: [evaluate_slo, query_metrics, query_logs, get_trace, list_changes, get_revision]
   propose: [propose_attribution, propose_plan, ask_operator]
   write: [open_revert_pr, apply_simulated_action]
-budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,
+# A step is every supervisor decision AND every specialist node (plan 4.15). A full autonomous chain
+# (triage..verifier) is ~15 steps, so 12 would escalate every L3 run right after acting.
+budgets: { max_agent_steps: 24, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,
            max_identical_plans: 2, max_actions_per_hour: 3 }
 approvals: { timeout_minutes: 10, on_timeout: escalate }
 # Case-insensitive regular expressions (section 4.16).
