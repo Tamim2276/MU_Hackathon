@@ -1,13 +1,205 @@
-"""Yeaser's registrations in the composition root (analysis side: config, telemetry, SLO engine)."""
+"""Yeaser's registrations in the composition root (analysis side: config, telemetry, runs, clock, SLO engine).
+
+Names other owners may `get()` (never register them again):
+  settings, slo_config, db_engine (SQL mode only), telemetry_store, metrics_query, log_query, trace_query,
+  change_query, run_repository, platform_context, clock, fixtures, replay, tail, world_state_fallback,
+  config_versions, slo_config_source, indicator_evaluator, snapshots, indicators, detections, detector,
+  dashboard_data.
+Optional names this module reads if another owner registers them: world_state, incident_command, event_store.
+
+`DATABASE_URL=memory://` runs everything in one process without PostgreSQL (tests, laptop demos).
+"""
 
 from __future__ import annotations
 
+import logging
+from functools import lru_cache
 from typing import Any
 
-from chabagan.adapters.config.yaml_loader import load_slo_config
+from chabagan.adapters.clock.clocks import ReplayClock
+from chabagan.adapters.config.yaml_loader import load_slo_config, load_yaml, parse_slo_config
+from chabagan.adapters.persistence.memory.analysis import (
+    InMemoryConfigVersions,
+    InMemoryDetections,
+    InMemorySnapshots,
+    LocalIncidentSink,
+    RecordingPublisher,
+)
+from chabagan.adapters.persistence.memory.telemetry import InMemoryTelemetryStore
+from chabagan.adapters.telemetry.fixture.catalogue import FixtureCatalogue
+from chabagan.adapters.world.tail_generator import InMemoryWorld, TailGenerator
+from chabagan.application.usecases.analysis.context import StoredPlatformContext
+from chabagan.application.usecases.analysis.dashboard import dashboard_data
+from chabagan.application.usecases.analysis.detect import Detector, IndicatorService
+from chabagan.application.usecases.analysis.observe import RequestPathEvaluator
+from chabagan.application.usecases.analysis.replay import ReplayScenario
+from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
+from chabagan.application.usecases.analysis.tail import ExtendTail
+
+MEMORY_URL = "memory://"
+log = logging.getLogger(__name__)
+
+
+def _store(c: Any) -> Any:
+    settings = c.get("settings")
+    if str(settings.database_url).startswith(MEMORY_URL):
+        return InMemoryTelemetryStore()
+    from chabagan.adapters.persistence.sqlalchemy.repo_telemetry import SqlTelemetryStore
+
+    return SqlTelemetryStore(c.get("db_engine"))
+
+
+CONNECT_TIMEOUT_S = 5  # an unreachable PostgreSQL fails fast instead of hanging a request
+
+
+def _engine(c: Any) -> Any:
+    from sqlalchemy import create_engine
+
+    from chabagan.adapters.persistence.sqlalchemy.base import create_all
+
+    url = str(c.get("settings").database_url)
+    args = {"connect_timeout": CONNECT_TIMEOUT_S} if url.startswith("postgresql") else {}
+    engine = create_engine(url, pool_pre_ping=True, connect_args=args)
+    create_all(engine)
+    return engine
+
+
+def _dashboard(c: Any) -> Any:
+    """Zero-argument tile provider for /dashboard/summary. Database down -> no tiles (never invented)."""
+    from sqlalchemy.exc import SQLAlchemyError
+
+    def tiles() -> list[dict[str, Any]]:
+        try:
+            return dashboard_data(c.get("run_repository"), c.get("snapshots"), c.get("slo_config_source"))
+        except SQLAlchemyError as err:
+            log.warning("dashboard_data: database unavailable, no service tiles (%s)", type(err).__name__)
+            return []
+
+    return tiles
+
+
+def _memory(c: Any) -> bool:
+    return str(c.get("settings").database_url).startswith(MEMORY_URL)
+
+
+def _sql(cls_name: str) -> Any:
+    def factory(c: Any) -> Any:
+        from chabagan.adapters.persistence.sqlalchemy import repo_analysis
+
+        return getattr(repo_analysis, cls_name)(c.get("db_engine"))
+
+    return factory
+
+
+def _optional(c: Any, name: str, fallback: str) -> Any:
+    try:
+        return c.get(name)
+    except KeyError:
+        return c.get(fallback)
+
+
+class _EventStorePublisher:
+    """Adapts Ragib's EventStore (append to a stream) to the analysis EventPublisher port."""
+
+    def __init__(self, store: Any) -> None:
+        self.store = store
+
+    def publish(self, event: Any) -> None:
+        self.store.append("CONFIG-slo", [event], None)
+
+
+def _publisher(c: Any) -> Any:
+    try:
+        return _EventStorePublisher(c.get("event_store"))
+    except KeyError:
+        return c.get("event_publisher_fallback")
+
+
+def world(c: Any) -> Any:
+    """Ragib's `world_state` once R4 registers it; the in-memory stand-in until then."""
+    return _optional(c, "world_state", "world_state_fallback")
 
 
 def register(container: Any, settings: Any) -> None:
-    """Register the settings object and the validated SLO configuration (loaded lazily)."""
     container.provide("settings", lambda c: settings)
     container.provide("slo_config", lambda c: load_slo_config(c.get("settings").config_path))
+    container.provide("db_engine", _engine)
+    container.provide("telemetry_store", _store)
+    for name in ("metrics_query", "log_query", "trace_query", "change_query", "run_repository"):
+        container.provide(name, lambda c: c.get("telemetry_store"))
+    container.provide("platform_context", lambda c: StoredPlatformContext(c.get("run_repository")))
+    container.provide("clock", lambda c: ReplayClock(c.get("run_repository")))
+    container.provide("fixtures", lambda c: FixtureCatalogue(c.get("settings").fixtures_path))
+    container.provide("world_state_fallback", lambda c: InMemoryWorld())
+    container.provide(
+        "replay",
+        lambda c: ReplayScenario(
+            c.get("fixtures"), c.get("telemetry_store"), c.get("run_repository"), c.get("clock"), world(c)
+        ),
+    )
+    container.provide(
+        "config_versions",
+        lambda c: InMemoryConfigVersions() if _memory(c) else _sql("SqlConfigVersions")(c),
+    )
+    container.provide("snapshots", lambda c: InMemorySnapshots() if _memory(c) else _sql("SqlSnapshots")(c))
+    container.provide(
+        "detections", lambda c: InMemoryDetections() if _memory(c) else _sql("SqlDetections")(c)
+    )
+    container.provide("event_publisher_fallback", lambda c: RecordingPublisher())
+    container.provide("incident_sink_fallback", lambda c: LocalIncidentSink())
+    container.provide(
+        "slo_config_source",
+        lambda c: VersionedSloConfig(
+            c.get("config_versions"),
+            parse_slo_config,
+            lambda: load_yaml(c.get("settings").config_path / "slo.yaml"),
+            c.get("clock"),
+            _publisher(c),
+        ),
+    )
+    container.provide(
+        "indicator_evaluator",
+        lambda c: RequestPathEvaluator(
+            c.get("metrics_query"), c.get("run_repository"), c.get("clock"), c.get("slo_config_source")
+        ),
+    )
+    container.provide(
+        "indicators",
+        lambda c: IndicatorService(
+            c.get("indicator_evaluator"),
+            c.get("snapshots"),
+            c.get("run_repository"),
+            c.get("slo_config_source"),
+        ),
+    )
+    container.provide(
+        "detector",
+        lambda c: Detector(
+            c.get("indicators"),
+            c.get("detections"),
+            _optional(c, "incident_command", "incident_sink_fallback"),
+            c.get("run_repository"),
+            c.get("metrics_query"),
+            c.get("platform_context"),
+            c.get("slo_config_source"),
+        ),
+    )
+    container.provide("dashboard_data", _dashboard)
+    container.provide(
+        "tail",
+        lambda c: ExtendTail(TailGenerator(), c.get("telemetry_store"), c.get("run_repository"), world(c)),
+    )
+
+
+@lru_cache(maxsize=1)
+def default_container() -> Any:
+    """The process-wide container for routers and worker loops (tests override `container_dep`)."""
+    from chabagan.adapters.config.settings import Settings
+    from chabagan.entrypoints.wiring import build
+
+    return build(Settings())
+
+
+def container_dep() -> Any:
+    """FastAPI dependency: `Depends(container_dep)`; tests use `app.dependency_overrides[container_dep]`."""
+    return default_container()
