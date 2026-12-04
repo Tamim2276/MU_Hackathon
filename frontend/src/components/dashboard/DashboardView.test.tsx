@@ -65,7 +65,8 @@ describe("DashboardView (14B-1)", () => {
     ).toBe("/incidents?severity=SEV-1");
     const alerts = within(screen.getByRole("region", { name: "Alerts" }));
     expect(alerts.getByText("Alerts (1 firing)")).toBeDefined();
-    expect(alerts.getByText("firing 02:04:30 BST")).toBeDefined();
+    expect(alerts.getByText("firing")).toBeDefined();
+    expect(alerts.getByText("since 02:04:30 BST")).toBeDefined();
   });
 
   it("says 'unknown' for platform values that are not reported yet, never 'healthy'", () => {

@@ -140,20 +140,31 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
               {data.alerts.map((a) => (
                 <li
                   key={a.name}
-                  className="flex justify-between border-t border-slate-200 py-1"
+                  className="flex items-center justify-between gap-2 border-t border-slate-200 py-1"
                 >
                   <span className="font-mono">{a.name}</span>
-                  <span
-                    className={
-                      a.state === "firing"
-                        ? "font-semibold text-red-700"
-                        : "text-slate-600"
-                    }
-                  >
-                    {a.state}{" "}
-                    {a.state === "firing"
-                      ? toBst(a.fired_at)
-                      : toBst(a.cleared_at)}
+                  <span className="flex items-center gap-2">
+                    <StatusBadge
+                      tone={
+                        a.state === "firing"
+                          ? "bad"
+                          : a.state === "resolved"
+                            ? "ok"
+                            : "unknown"
+                      }
+                    >
+                      {a.state === "ok" ? "never fired" : a.state}
+                    </StatusBadge>
+                    {a.state === "firing" && a.fired_at && (
+                      <span className="text-xs text-slate-700">
+                        since {toBst(a.fired_at)}
+                      </span>
+                    )}
+                    {a.state === "resolved" && a.cleared_at && (
+                      <span className="text-xs text-slate-700">
+                        cleared {toBst(a.cleared_at)}
+                      </span>
+                    )}
                   </span>
                 </li>
               ))}

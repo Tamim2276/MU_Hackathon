@@ -29,6 +29,18 @@ export type SystemStatus = {
   };
   ai?: { chain: { adapter: string; breaker: BreakerState }[] };
   monitored_service?: Record<string, string>;
+  self_slo?: {
+    window_minutes: number;
+    requests: number;
+    errors: number;
+    availability: number | null;
+    p95_ms: number | null;
+    objective: number;
+    p95_target_ms: number;
+    met: boolean | null;
+  };
+  alerts?: AlertState[];
+  ops_error?: string;
 };
 
 export type BurnWindow = { window: string; value: number | null };
@@ -54,7 +66,8 @@ export type PlatformTiles = {
 
 export type AlertState = {
   name: string;
-  state: "firing" | "resolved";
+  /** "ok" = never fired. */
+  state: "firing" | "resolved" | "ok";
   fired_at: string | null;
   cleared_at: string | null;
 };
@@ -547,4 +560,31 @@ export type Execution = {
   error: string | null;
   queued_at: string | null;
   applied_at: string | null;
+};
+
+/** GET /alerts (A8): definitions with current state, and recent episodes with fire/clear evidence. */
+export type AlertDetail = AlertState & {
+  condition: string;
+  window_seconds: number;
+  recovery_condition: string;
+  recovery_seconds: number;
+};
+
+export type AlertEpisode = {
+  id: number;
+  name: string;
+  state: "firing" | "resolved";
+  fired_at: string;
+  cleared_at: string | null;
+  last_true_at: string;
+  evidence: Record<string, unknown>;
+  condition: string;
+  window_seconds: number;
+  recovery_condition: string;
+};
+
+export type AlertsResponse = {
+  alerts: AlertDetail[];
+  episodes: AlertEpisode[];
+  unavailable?: string;
 };

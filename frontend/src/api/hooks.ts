@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, apiFetchWithStatus } from "@/api/client";
 import type {
+  AlertsResponse,
   ApprovalBody,
   Execution,
   ExecuteResponse,
@@ -316,4 +317,9 @@ export function useProposePlanFromCause(incidentId: string) {
     "POST",
     "/plans",
   );
+}
+
+/** GET /alerts — the three platform alerts; reading it also runs the dead-man's switch check. */
+export function useAlerts() {
+  return useApiGet<AlertsResponse>("/alerts", { refetchMs: 5000 });
 }

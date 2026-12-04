@@ -1,3 +1,4 @@
+import alerts from "@/mocks/alerts.json";
 import dashboardSummary from "@/mocks/dashboard-summary.json";
 import executions from "@/mocks/executions.json";
 import evidenceIncident from "@/mocks/evidence-incident.json";
@@ -23,6 +24,7 @@ const ROUTES: [RegExp, unknown][] = [
   [/^\/incidents\/[^/]+\/plans$/, plans],
   [/^\/incidents\/[^/]+\/executions$/, executions],
   [/^\/history\/[^/]+$/, history],
+  [/^\/alerts$/, alerts],
   [/^\/evidence$/, evidenceIncident],
   [/^\/evidence\/[^/]+\/[^/]+$/, evidenceItem],
   [/^\/agent\/runs\/[^/]+\/trajectory$/, trajectory],

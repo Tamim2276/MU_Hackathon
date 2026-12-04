@@ -8,7 +8,7 @@ import { incidentsPath, severityTone, statusTone } from "@/lib/incidents";
 import incidentsMock from "@/mocks/incidents.json";
 import runsMock from "@/mocks/runs.json";
 
-import { IncidentList, incidentAge } from "./IncidentList";
+import { IncidentList, filtersFromQuery, incidentAge } from "./IncidentList";
 
 const incidents = incidentsMock as IncidentSummary[];
 const runs = runsMock as Run[];
@@ -36,6 +36,24 @@ function renderList(fetchFake: ReturnType<typeof vi.fn>) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+describe("filtersFromQuery", () => {
+  it("reads dashboard links like ?severity=SEV-1", () => {
+    expect(
+      filtersFromQuery(new URLSearchParams("severity=SEV-1&run_id=RUN-0002")),
+    ).toEqual({
+      status: "",
+      severity: "SEV-1",
+      service: "",
+      run_id: "RUN-0002",
+    });
+    expect(filtersFromQuery(null).severity).toBe("");
+  });
 });
 
 describe("incidentsPath", () => {
