@@ -13,9 +13,11 @@ from chabagan.adapters.remediation.simulated_cluster import SimulatedCluster
 from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.actions import ActionExecutor
+from chabagan.application.usecases.decision.controller_sim import ControllerSimulator
 from chabagan.application.usecases.decision.dispatch import Dispatcher
 from chabagan.application.usecases.decision.incidents import IncidentService
-from chabagan.application.usecases.decision.plans import AutonomyPolicy, PlanService
+from chabagan.application.usecases.decision.plans import AutonomyPolicy, GuardFacts, NoFacts, PlanService
+from chabagan.application.usecases.decision.target_facts import PlatformFacts
 from chabagan.domain.safety import SafetyConfig
 
 MEMORY_URL_PREFIX = "memory"
@@ -26,6 +28,14 @@ class WallClock:
 
     def now(self, run_id: str | None = None) -> datetime:
         return datetime.now(UTC)
+
+
+def _guard_facts(c: Any) -> GuardFacts:
+    """Real target facts once Yeaser's platform context and change events are registered."""
+    try:
+        return PlatformFacts(c.get("platform_context"), c.get("change_query"), c.get("decision_clock"))
+    except KeyError:
+        return NoFacts()
 
 
 def _uow_factory(settings: Any) -> Callable[[], UnitOfWork]:
@@ -86,6 +96,7 @@ def register(container: Any, settings: Any) -> None:
             approval_timeout_minutes=int(
                 c.get("agent_config").get("approvals", {}).get("timeout_minutes", 10)
             ),
+            facts=c.get("guard_facts"),
         ),
     )
     container.provide(
@@ -102,4 +113,11 @@ def register(container: Any, settings: Any) -> None:
     container.provide(
         "dispatcher",
         lambda c: Dispatcher(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),
+    )
+    container.provide("guard_facts", _guard_facts)
+    container.provide(
+        "controller_sim",
+        lambda c: ControllerSimulator(
+            c.get("uow_factory"), c.get("world_state"), c.get("guard_facts"), c.get("decision_clock")
+        ),
     )

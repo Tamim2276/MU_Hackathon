@@ -27,3 +27,6 @@ class InMemoryExecutionStore:
         return sorted(
             (e for e in self.items.values() if e.context_id == context_id), key=lambda e: e.queued_at
         )
+
+    def with_status(self, status: str) -> list[Execution]:
+        return sorted((e for e in self.items.values() if e.status == status), key=lambda e: e.queued_at)

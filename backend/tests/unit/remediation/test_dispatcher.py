@@ -2,35 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
 from datetime import timedelta
 
 import pytest
 
-from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
 from chabagan.adapters.persistence.memory.world import InMemoryWorldState
 from chabagan.adapters.remediation.simulated_cluster import SimulatedCluster
 from chabagan.application.ports.remediation import RemediationCommand, RemediationResult
-from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.dispatch import Dispatcher
 from chabagan.domain.shared.events import EventType
 from tests.unit.remediation.test_action_executor import FIELD, T0, Clock, run, setup
 
 TARGET = "DestinationRule/ledger-service"
-
-
-@pytest.fixture(params=["memory", pytest.param("sql", marks=pytest.mark.integration)])
-def env(request) -> Iterator[tuple[Callable[[], UnitOfWork], object]]:
-    if request.param == "memory":
-        yield InMemoryUnitOfWork.factory(), InMemoryWorldState()
-        return
-    from chabagan.adapters.persistence.sqlalchemy.base import make_session_factory
-    from chabagan.adapters.persistence.sqlalchemy.repo_world import SqlWorldState
-    from chabagan.adapters.persistence.sqlalchemy.uow import SqlUnitOfWork
-    from tests.integration.sql_db import clean, db_engine
-
-    clean()
-    yield SqlUnitOfWork.factory(db_engine()), SqlWorldState(make_session_factory(db_engine()))
 
 
 def seeded(env):

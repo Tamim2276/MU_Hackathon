@@ -44,3 +44,9 @@ class SqlExecutionStore:
             select(ExecutionRow).where(ExecutionRow.context_id == context_id).order_by(ExecutionRow.queued_at)
         )
         return [_from_row(r) for r in rows]
+
+    def with_status(self, status: str) -> list[Execution]:
+        rows = self._s.scalars(
+            select(ExecutionRow).where(ExecutionRow.status == status).order_by(ExecutionRow.queued_at)
+        )
+        return [_from_row(r) for r in rows]

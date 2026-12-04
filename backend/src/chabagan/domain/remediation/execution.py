@@ -15,7 +15,7 @@ class Execution:
     idempotency_key: str
     request_hash: str
     actor: str
-    status: str  # queued | applied | failed | compensated | refused
+    status: str  # queued | applied | failed | compensated | refused | reverted
     adapter: str
     queued_at: datetime
     before_value: str | None = None

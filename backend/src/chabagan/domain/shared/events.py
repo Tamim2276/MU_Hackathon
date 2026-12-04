@@ -57,6 +57,7 @@ class EventType(StrEnum):
     TELEMETRY_FAILOVER = "telemetry_failover"
     AI_UNAVAILABLE = "ai_unavailable"
     SELF_HEAL_REVERTED = "self_heal_reverted"
+    SYNC_SKIPPED = "sync_skipped"  # a deny sync window held a controller back (plan 4.12)
     EVIDENCE_GAP_REPORTED = "evidence_gap_reported"
     CORRECTION_RECORDED = "correction_recorded"
     REVIEW_GENERATED = "review_generated"

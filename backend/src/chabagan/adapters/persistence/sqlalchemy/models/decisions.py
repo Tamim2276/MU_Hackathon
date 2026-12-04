@@ -78,7 +78,7 @@ class ExecutionRow(Base):
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
     request_hash: Mapped[str] = mapped_column(String(128))
     actor: Mapped[str] = mapped_column(String(128))
-    status: Mapped[str] = mapped_column(String(16))  # queued|applied|failed|compensated|refused
+    status: Mapped[str] = mapped_column(String(16))  # queued|applied|failed|compensated|refused|reverted
     before_value: Mapped[str | None] = mapped_column(Text)
     after_value: Mapped[str | None] = mapped_column(Text)
     adapter: Mapped[str] = mapped_column(String(32))

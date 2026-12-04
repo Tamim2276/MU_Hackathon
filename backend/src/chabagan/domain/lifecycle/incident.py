@@ -52,6 +52,12 @@ _NEW_ATTEMPT: frozenset[EventType] = frozenset(
 )
 
 
+# What happened to one action, recorded without a status change.
+ACTION_OUTCOME_EVENTS: frozenset[EventType] = frozenset(
+    {E.ACTION_FAILED, E.ACTION_COMPENSATED, E.SELF_HEAL_REVERTED, E.SYNC_SKIPPED}
+)
+
+
 @dataclass(frozen=True)
 class Stamp:
     """Who acts, in which role, and when (the domain has no clock of its own)."""
@@ -313,11 +319,14 @@ class Incident:
             payload={"reason": reason, "impact": dict(impact)},
         )
 
-    def record_action_event(self, *, event_type: EventType, action_id: str, note: str, by: Stamp) -> None:
-        """action_failed / action_compensated: what happened to one action, without a status change."""
-        if event_type not in (E.ACTION_FAILED, E.ACTION_COMPENSATED):
+    def record_action_event(
+        self, *, event_type: EventType, action_id: str, note: str, by: Stamp, **facts: str
+    ) -> None:
+        """What happened to one action, without a status change: action_failed / action_compensated,
+        or what a GitOps controller did to it (self_heal_reverted, sync_skipped)."""
+        if event_type not in ACTION_OUTCOME_EVENTS:
             raise ValueError(f"{event_type} is not an action outcome event")
-        self._record(event_type, by, note=note, payload={"action_id": action_id})
+        self._record(event_type, by, note=note, payload={"action_id": action_id, **facts})
 
     def record_replay(self, *, action_id: str, idempotency_key: str, by: Stamp) -> None:
         """A repeated request with the same key: no new effect, but the history shows it (ET-51)."""

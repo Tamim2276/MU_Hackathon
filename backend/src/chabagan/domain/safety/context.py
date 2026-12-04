@@ -50,9 +50,22 @@ class Controller:
     revert_within_seconds: int | None = None
     interval_seconds: int | None = None
     deny_window_ends: datetime | None = None  # end of an active deny sync window
+    backoff_seconds: tuple[int, ...] = ()  # Argo CD self-heal backoff, one entry per revert so far
 
     def deny_window_active(self, now: datetime) -> bool:
         return self.deny_window_ends is not None and now < self.deny_window_ends
+
+    def revert_after(self, reverts_so_far: int = 0) -> int | None:
+        """Seconds until this controller undoes an out-of-band edit; None if it never does."""
+        if self.kind == "argocd":
+            if not self.self_heal:
+                return None
+            if self.backoff_seconds:
+                return self.backoff_seconds[min(reverts_so_far, len(self.backoff_seconds) - 1)]
+            return self.revert_within_seconds if self.revert_within_seconds is not None else 5
+        if self.kind == "flux":
+            return self.interval_seconds
+        return None
 
 
 @dataclass(frozen=True)
