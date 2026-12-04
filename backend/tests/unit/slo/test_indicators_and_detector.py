@@ -253,3 +253,18 @@ def test_snapshots_detections_budget_survive_restart(tmp_path: Path) -> None:  #
     assert second.get("slo_config_source").current()[0] == 1  # same file → no new version
     assert second.get("telemetry_store").count_requests(run_id) == 30000
     second.get("db_engine").dispose()
+
+
+def test_burn_detection_survives_a_missing_single_window_burn() -> None:
+    """A tier can fire while the 5-minute window has no burn value (tail data); the summary must not crash."""
+    import dataclasses
+
+    c = _container()
+    run_id = _replay_to_end(c, "A", "corrected")
+    run = c.get("run_repository").get(run_id)
+    snap, _ = c.get("indicators").compute(run_id, "payments-api", at=run.clock_at)
+    assert snap.decision.get("fired_tiers")
+    broken = dataclasses.replace(snap, single_window_burn={"window": "5m", "burn": None})
+    found = c.get("detector")._detections(run, "payments-api", broken)
+    burn = next(d for d in found if d.kind == "burn")
+    assert "burn n/a" in burn.summary

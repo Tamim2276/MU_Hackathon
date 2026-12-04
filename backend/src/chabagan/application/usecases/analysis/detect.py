@@ -147,10 +147,11 @@ class Detector:
             )
             if shed and seen:
                 extras.append(f"shed rate {100 * shed / seen:.0f}% removed as rate-limited")
+            burn = (snap.single_window_burn or {}).get("burn")
+            burn_text = f"burn {burn:.3g}x" if isinstance(burn, (int, float)) else "burn n/a"
             summary = (
                 f"{service} user-visible errors {100 * (snap.error_rate or 0):.1f}% "
-                f"(burn {snap.single_window_burn.get('burn'):.3g}x); {decision.get('reason')}"
-                + (f"; {'; '.join(extras)}" if extras else "")
+                f"({burn_text}); {decision.get('reason')}" + (f"; {'; '.join(extras)}" if extras else "")
             )
             out.append(
                 Detection(
