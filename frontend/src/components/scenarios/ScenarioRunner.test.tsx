@@ -143,3 +143,42 @@ describe("progressPct", () => {
     );
   });
 });
+
+describe("RunsTable incident links", () => {
+  it("links each run to the incidents it opened", async () => {
+    const { RunsTable, incidentsOf } = await import("./RunsTable");
+    const runs = (await import("@/mocks/runs.json"))
+      .default as unknown as import("@/api/types").Run[];
+    const incidents = [
+      {
+        id: "INC-0001",
+        run_id: runs[0].id,
+        service: "payments-api",
+        summary: "x",
+        status: "DETECTED",
+        severity: "SEV-1",
+        opened_at: null,
+        updated_at: null,
+      },
+      {
+        id: "INC-0002",
+        run_id: "RUN-9999",
+        service: "payments-api",
+        summary: "y",
+        status: "DETECTED",
+        severity: "SEV-2",
+        opened_at: null,
+        updated_at: null,
+      },
+    ] as import("@/api/types").IncidentSummary[];
+    expect(incidentsOf(runs[0].id, incidents).map((i) => i.id)).toEqual([
+      "INC-0001",
+    ]);
+    const { render: r, screen: s } = await import("@testing-library/react");
+    r(<RunsTable runs={runs} incidents={incidents} />);
+    expect(s.getByRole("link", { name: /INC-0001/ }).getAttribute("href")).toBe(
+      "/incidents/INC-0001",
+    );
+    expect(s.queryByRole("link", { name: /INC-0002/ })).toBeNull();
+  });
+});

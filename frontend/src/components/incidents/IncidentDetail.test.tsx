@@ -146,7 +146,9 @@ describe("IncidentDetailView", () => {
     ).toBeTruthy();
     // AWAITING_APPROVAL opens on the Plan tab (where the next human step is)
     expect(
-      screen.getByRole("tab", { name: "Plan & actions" }).getAttribute("aria-selected"),
+      screen
+        .getByRole("tab", { name: "Plan & actions" })
+        .getAttribute("aria-selected"),
     ).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     expect(
