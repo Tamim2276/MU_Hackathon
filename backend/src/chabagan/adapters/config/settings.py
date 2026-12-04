@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     instance_id: str = "local"
     fault_audit_store_down: bool = False
     fault_request_path_down: bool = False
+    labels_file: str = ""  # R14 calibration labels; empty = backend/tests/acceptance/our_labels.json
 
     @property
     def gemini_configured(self) -> bool:
@@ -56,3 +57,9 @@ class Settings(BaseSettings):
     @property
     def fixtures_path(self) -> Path:
         return resolve_dir(self.fixtures_dir)
+
+    @property
+    def labels_path(self) -> Path:
+        if self.labels_file:
+            return Path(self.labels_file).resolve()
+        return self.fixtures_path.parent / "backend" / "tests" / "acceptance" / "our_labels.json"

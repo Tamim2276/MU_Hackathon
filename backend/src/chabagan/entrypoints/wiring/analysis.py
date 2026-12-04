@@ -42,6 +42,8 @@ from chabagan.application.usecases.analysis.observe_counters import CounterPathE
 from chabagan.application.usecases.analysis.replay import ReplayScenario
 from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
 from chabagan.application.usecases.analysis.tail import ExtendTail
+from chabagan.application.usecases.learn.calibration import Calibration
+from chabagan.application.usecases.learn.corrections import Corrections
 
 MEMORY_URL = "memory://"
 log = logging.getLogger(__name__)
@@ -141,6 +143,51 @@ def _value_rules(c: Any) -> dict[str, Any]:
 def world(c: Any) -> Any:
     """Ragib's `world_state` once R4 registers it; the in-memory stand-in until then."""
     return _optional(c, "world_state", "world_state_fallback")
+
+
+def _correction_store(c: Any) -> Any:
+    if _memory(c):
+        from chabagan.adapters.persistence.memory.learn import InMemoryCorrections
+
+        return InMemoryCorrections()
+    from chabagan.adapters.persistence.sqlalchemy.repo_learn import SqlCorrections
+
+    return SqlCorrections(c.get("db_engine"))
+
+
+def _labels(c: Any) -> Any:
+    """Our labels file (Appendix A as data), read on every request so an edit needs no restart."""
+    import json
+
+    from chabagan.domain.learn.calibration import labels_from
+
+    path = c.get("settings").labels_path
+
+    def load() -> dict[str, Any]:
+        if not path.exists():
+            return {}
+        return labels_from(json.loads(path.read_text(encoding="utf-8")))
+
+    return load
+
+
+def _feedback(c: Any) -> Any:
+    """The operator's confirm / correct decisions from the incident history (Ragib's IncidentService)."""
+
+    def history(incident_id: str) -> list[tuple[str, dict[str, Any]]]:
+        try:
+            events = c.get("incident_service").history(incident_id)
+        except KeyError:
+            return []
+        return [(getattr(e.event_type, "value", str(e.event_type)), dict(e.payload or {})) for e in events]
+
+    return history
+
+
+def _wall_now() -> Any:
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC)
 
 
 def register(container: Any, settings: Any) -> None:
@@ -246,6 +293,7 @@ def register(container: Any, settings: Any) -> None:
             detections=c.get("detections"),
             max_queries=lambda: c.get("slo_config_source").current()[1].max_queries_per_cycle,
             telemetry=_optional_or_none(c, "self_telemetry"),
+            corrections=c.get("correction_store"),
         ),
     )
     container.provide(
@@ -257,6 +305,16 @@ def register(container: Any, settings: Any) -> None:
             c.get("change_query"),
             c.get("run_repository"),
             c.get("attributions"),
+        ),
+    )
+    container.provide("correction_store", _correction_store)
+    container.provide(
+        "corrections", lambda c: Corrections(c.get("correction_store"), c.get("attributions"), _wall_now)
+    )
+    container.provide(
+        "calibration",
+        lambda c: Calibration(
+            c.get("attributions"), c.get("run_repository"), c.get("evidence_reader"), _labels(c), _feedback(c)
         ),
     )
     container.provide("impacts", lambda c: InMemoryImpacts() if _memory(c) else _sql("SqlImpacts")(c))

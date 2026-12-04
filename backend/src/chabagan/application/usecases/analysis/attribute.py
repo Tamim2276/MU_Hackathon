@@ -15,6 +15,7 @@ from typing import Any
 from chabagan.application.ports.analysis import AttributionSink, AttributionStore, DetectionStore
 from chabagan.application.ports.clock import Clock
 from chabagan.application.ports.context import PlatformContext
+from chabagan.application.ports.learn import CorrectionStore
 from chabagan.application.ports.reasoning import (
     IntentRequest,
     LogClassificationRequest,
@@ -59,6 +60,7 @@ from chabagan.domain.attribution.part_two import (
     with_review,
 )
 from chabagan.domain.attribution.ranking import decide, observed_from
+from chabagan.domain.learn.corrections import first_match
 from chabagan.domain.shared.errors import NotFound
 from chabagan.domain.shared.serial import jsonable
 from chabagan.domain.telemetry.context import stat_exported
@@ -86,7 +88,9 @@ class AttributeCause:
         detections: DetectionStore | None = None,
         max_queries: int | Callable[[], int] = 50,
         telemetry: Any | None = None,
+        corrections: CorrectionStore | None = None,  # R14: operator corrections reused by intent
     ) -> None:
+        self.corrections = corrections
         self.max_queries = max_queries  # analysis.max_queries_per_cycle (14C-3)
         self.telemetry = telemetry
         self.queries_total = 0
@@ -361,6 +365,7 @@ class AttributeCause:
         claim = decision.claim or (decision.alternatives[0] if decision.alternatives else None)
         if claim is None:
             return {}, None
+        active = [c for c in (self.corrections.list() if self.corrections else []) if c.active]
         answer = self.reasoning.judge_intent(
             IntentRequest(
                 run_id=run_id,
@@ -370,9 +375,19 @@ class AttributeCause:
                 age_minutes=max(0.0, (as_of - claim.effective_at).total_seconds() / 60),
                 emergency_pattern=self.context.emergency_pattern(run_id),
                 is_emergency=claim.is_emergency,
+                corrections=[(c.pattern, c.intent, c.id) for c in active],
             )
         )
-        return dict(answer.data), answer
+        data = dict(answer.data)
+        hit = first_match(active, claim.message or "")
+        if hit is not None and hit.id not in (data.get("influenced_by") or []):
+            # code checks the operator's corrections first: an adapter that ignored them cannot drop them
+            data = data | {
+                "intent": hit.intent,
+                "reasons": [f"operator correction {hit.id}: {hit.rationale}", *(data.get("reasons") or [])],
+                "influenced_by": [hit.id, *(data.get("influenced_by") or [])],
+            }
+        return data, answer
 
     @staticmethod
     def _span_in(s: Span) -> SpanIn:

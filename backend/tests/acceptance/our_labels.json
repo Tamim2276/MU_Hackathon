@@ -1,0 +1,28 @@
+{
+  "source": "BUILD_PLAN.md Appendix A (expected outcome for every scenario); behaviours, not ids",
+  "fields": {
+    "expect": "attributed | abstain",
+    "object_kind / object_name": "the cause the platform must name; object_kind null = any kind",
+    "name_is_prefix": "true when the name ends in a generated suffix (pods)",
+    "severity / plan / final_status": "only set where Appendix A states them; null = not asserted"
+  },
+  "labels": {
+    "A/part1": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "awaiting_approval", "note": "maxConnections 200->20; human change 4 min old -> hold"},
+    "A/corrected": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "awaiting_approval", "note": "same commit, two fields; human change 10 min old -> hold"},
+    "B/part1": {"expect": "attributed", "object_kind": null, "object_name": "ledger-service-canary", "severity": "SEV-2", "note": "canary subset v41->v42; SEV-2 canary subset"},
+    "B/corrected": {"expect": "attributed", "object_kind": null, "object_name": "ledger-service-canary", "severity": "SEV-2", "note": "corrected -> no page; SEV-2 canary subset"},
+    "C/part1": {"expect": "attributed", "object_kind": "EnvoyFilter", "object_name": "gateway-local-ratelimit", "plan": "awaiting_approval", "note": "tokens 150->70, human ~25 min old -> hold"},
+    "C/corrected": {"expect": "attributed", "object_kind": "EnvoyFilter", "object_name": "gateway-local-ratelimit", "plan": "awaiting_approval", "note": "tokens 150->70, human ~25 min old -> hold"},
+    "D/part1": {"expect": "attributed", "object_kind": "VirtualService", "object_name": "payments-to-ledger", "severity": "SEV-1", "note": "retries 0->2"},
+    "D/corrected": {"expect": "attributed", "object_kind": "VirtualService", "object_name": "payments-to-ledger", "severity": "SEV-1", "note": "retries 0->2"},
+    "E/part1": {"expect": "attributed", "object_kind": "Pod", "object_name": "payments-api-", "name_is_prefix": true, "severity": "SEV-2", "note": "one CrashLoopBackOff pod; no config cause"},
+    "E/corrected": {"expect": "attributed", "object_kind": "Pod", "object_name": "payments-api-", "name_is_prefix": true, "severity": "SEV-2", "note": "one CrashLoopBackOff pod; no config cause"},
+    "F/part1": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "awaiting_approval", "note": "EMERGENCY change -> proposed, not executed, approval required"},
+    "F/corrected": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "awaiting_approval", "note": "EMERGENCY change -> proposed, not executed, approval required"},
+    "G/part1": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "refused", "final_status": "ESCALATED", "note": "out-of-band fix refused (Argo CD self-heal) -> ESCALATED"},
+    "G/corrected": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "refused", "final_status": "ESCALATED", "note": "out-of-band fix refused (Argo CD self-heal) -> ESCALATED"},
+    "H/part1": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "refused", "final_status": "ESCALATED", "note": "rollback to 0 is invalid -> no loop -> ESCALATED"},
+    "H/corrected": {"expect": "attributed", "object_kind": "DestinationRule", "object_name": "ledger-service", "severity": "SEV-1", "plan": "refused", "final_status": "ESCALATED", "note": "rollback to 0 is invalid -> no loop -> ESCALATED"},
+    "P/advanced": {"expect": "abstain", "note": "UNATTRIBUTED: no spans, no logs, history rewritten"}
+  }
+}
