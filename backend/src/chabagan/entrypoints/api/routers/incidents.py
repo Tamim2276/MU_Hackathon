@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.domain.shared.errors import NotFound, ValidationFailed
@@ -38,10 +38,31 @@ def list_incidents(
 @router.get("/incidents/{incident_id}")
 def get_incident(
     incident_id: str,
+    request: Request,
     svc: IncidentSvc,
     _: Viewer,
 ) -> dict[str, Any]:
-    return load_detail(svc, incident_id)
+    detail = load_detail(svc, incident_id)
+    answered = _answered_by(request, incident_id)
+    if answered:
+        detail["processing"]["answered_by"] = answered
+    return detail
+
+
+def _answered_by(request: Request, incident_id: str) -> str | None:
+    """Which reasoning adapter / model wrote the latest attribution (shown in the incident header, §7)."""
+    container = getattr(request.app.state, "container", None)
+    if container is None:
+        return None
+    try:
+        att = container.get("attributions").latest(incident_id) or {}
+    except Exception:  # analysis store not wired (API-only tests): the header just shows no AI step
+        return None
+    model = att.get("model") or att.get("reasoning_adapter")
+    produced = att.get("produced_by")
+    if model and produced and model not in produced:
+        return f"{produced} ({model})"
+    return produced or model or None
 
 
 @router.patch("/incidents/{incident_id}")
