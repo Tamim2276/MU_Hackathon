@@ -160,3 +160,41 @@ export type IndicatorSnapshot = {
   single_window_burn: { window: string; burn: number | null };
   tiers: TierResult[];
 };
+
+/** Incident lifecycle (BUILD_PLAN 4.14) and severity labels (4.10). */
+export const INCIDENT_STATUSES = [
+  "DETECTED",
+  "ATTRIBUTING",
+  "ATTRIBUTED",
+  "NEEDS_REVIEW",
+  "PLANNING",
+  "AWAITING_APPROVAL",
+  "EXECUTING",
+  "VERIFYING",
+  "RESOLVED",
+  "ESCALATED",
+] as const;
+export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
+
+export const SEVERITIES = ["SEV-1", "SEV-2", "SEV-3", "UNATTRIBUTED"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+/** GET /incidents row (Ragib, schemas/incidents.py → incident_summary). */
+export type IncidentSummary = {
+  id: string;
+  run_id: string;
+  service: string;
+  summary: string;
+  status: IncidentStatus;
+  severity: Severity | null;
+  opened_at: string | null;
+  updated_at: string | null;
+};
+
+/** Filters of GET /incidents; empty string = no filter. */
+export type IncidentFilters = {
+  status: string;
+  severity: string;
+  service: string;
+  run_id: string;
+};

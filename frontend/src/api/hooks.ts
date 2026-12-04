@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/client";
 import type {
   DashboardSummary,
+  IncidentSummary,
   Run,
   ScenarioInfo,
   StartRunRequest,
@@ -53,4 +54,9 @@ export function useStartRun() {
       apiFetch<Run>("/runs", { role, method: "POST", body }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["/runs"] }),
   });
+}
+
+/** GET /incidents with filters (status / severity / service / run); polled every 5 s. */
+export function useIncidents(path: string) {
+  return useApiGet<IncidentSummary[]>(path, { refetchMs: 5000 });
 }

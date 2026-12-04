@@ -1,0 +1,22 @@
+[
+  {
+    "id": "INC-0007",
+    "run_id": "RUN-0001",
+    "service": "payments-api",
+    "summary": "payments-api user-visible errors 14.2% (burn 142x)",
+    "status": "AWAITING_APPROVAL",
+    "severity": "SEV-1",
+    "opened_at": "2026-12-02T20:04:30Z",
+    "updated_at": "2026-12-02T20:05:00Z"
+  },
+  {
+    "id": "INC-0008",
+    "run_id": "RUN-0002",
+    "service": "payments-api",
+    "summary": "canary subset failing; edge SLI within objective",
+    "status": "ATTRIBUTED",
+    "severity": "SEV-2",
+    "opened_at": "2026-12-02T20:02:00Z",
+    "updated_at": "2026-12-02T20:03:00Z"
+  }
+]

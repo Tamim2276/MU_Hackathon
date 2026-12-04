@@ -1,8 +1,9 @@
+import { IncidentList } from "@/components/incidents/IncidentList";
+
 export default function IncidentsPage() {
   return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">Incidents</h1>
-      <p className="text-gray-500">Coming in A4.</p>
+    <main className="p-6">
+      <IncidentList />
     </main>
   );
 }
