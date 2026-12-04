@@ -9,12 +9,14 @@ from typing import Any
 from chabagan.adapters.persistence.memory.uow import InMemoryUnitOfWork
 from chabagan.adapters.persistence.memory.world import InMemoryWorldState
 from chabagan.adapters.reasoning.rules import RulesReasoning
+from chabagan.adapters.remediation.git_pr import GitPullRequest, RoutedRemediation
 from chabagan.adapters.remediation.simulated_cluster import SimulatedCluster
 from chabagan.application.agent.guarded_reasoning import GuardedReasoning
 from chabagan.application.ports.uow import UnitOfWork
 from chabagan.application.usecases.decision.actions import ActionExecutor
 from chabagan.application.usecases.decision.controller_sim import ControllerSimulator
 from chabagan.application.usecases.decision.dispatch import Dispatcher
+from chabagan.application.usecases.decision.gitops_sync import GitOpsSync
 from chabagan.application.usecases.decision.incidents import IncidentService
 from chabagan.application.usecases.decision.plans import AutonomyPolicy, GuardFacts, NoFacts, PlanService
 from chabagan.application.usecases.decision.status import DecisionStatus
@@ -148,6 +150,54 @@ def _autonomy(c: Any) -> Any:
     return AutonomyPolicy.from_mapping(c.get("agent_config").get("autonomy", {}) or {})
 
 
+def _desired_state(c: Any) -> Any:
+    """What Git says for a run: the latest committed value of every field (out-of-band edits excluded)."""
+    from chabagan.application.usecases.decision.target_facts import EARLIEST, LATEST
+
+    def rows(run_id: str) -> list[tuple[str | None, str | None, str, str, str]]:
+        try:
+            events = c.get("change_query").changes(run_id, EARLIEST, LATEST).items
+        except KeyError:
+            return []
+        latest: dict[tuple[str, str], Any] = {}
+        for e in sorted(events, key=lambda e: (e.at, e.ref)):
+            if e.source == "git" and e.target and e.field and e.current is not None:
+                latest[(e.target, e.field)] = e
+        return [(e.repo, e.path, t, f, str(e.current)) for (t, f), e in latest.items()]
+
+    return rows
+
+
+def _controllers(c: Any) -> Any:
+    def of(run_id: str) -> list[Any]:
+        try:
+            return list(c.get("platform_context").controllers(run_id))
+        except KeyError:
+            return []
+
+    return of
+
+
+def _git_pr(c: Any, settings: Any) -> GitPullRequest:
+    import tempfile
+    from pathlib import Path
+
+    if settings.database_url.startswith(MEMORY_URL_PREFIX):  # in-memory runs: repos die with the process
+        root = Path(tempfile.mkdtemp(prefix="chabagan-gitops-"))
+    else:
+        root = settings.gitops_path
+    remediation = c.get("platform_config").get("remediation") or {}
+    return GitPullRequest(
+        root,
+        c.get("world_state"),
+        _desired_state(c),
+        _controllers(c),
+        c.get("decision_clock"),
+        value_rules=c.get("safety_config").value_rules,
+        sync_delay_seconds=int(remediation.get("sync_delay_seconds", 30)),
+    )
+
+
 def register(container: Any, settings: Any) -> None:
     container.provide("decision_clock", _clock)
     container.provide("uow_factory", lambda c: _fail_closed(_uow_factory(settings), settings))
@@ -185,7 +235,22 @@ def register(container: Any, settings: Any) -> None:
     container.provide("world_state", lambda c: _world(settings))
     # Yeaser's detector, attribution and impact loops write incidents through this name
     container.provide_default("incident_command", lambda c: c.get("incident_service"))
-    container.provide("remediation", lambda c: SimulatedCluster(c.get("world_state")))
+    container.provide("platform_config", lambda c: _yaml(settings, "platform.yaml"))
+    container.provide(
+        "remediation_default",
+        lambda c: str(
+            (c.get("platform_config").get("remediation") or {}).get("adapter", "simulated_cluster")
+        ),
+    )
+    container.provide("git_pr", lambda c: _git_pr(c, settings))
+    # both paths always exist; `remediation.adapter` (platform.yaml) only picks the default plan action
+    container.provide(
+        "remediation", lambda c: RoutedRemediation(SimulatedCluster(c.get("world_state")), c.get("git_pr"))
+    )
+    container.provide(
+        "gitops_sync",
+        lambda c: GitOpsSync(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),
+    )
     container.provide(
         "dispatcher",
         lambda c: Dispatcher(c.get("uow_factory"), c.get("remediation"), c.get("decision_clock")),

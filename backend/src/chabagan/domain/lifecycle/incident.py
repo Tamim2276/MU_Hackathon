@@ -57,7 +57,15 @@ SEVERITY_LEVELS = (*MEASURED_LEVELS, "UNATTRIBUTED")  # plan 4.5 SeverityDecisio
 
 # What happened to one action, recorded without a status change.
 ACTION_OUTCOME_EVENTS: frozenset[EventType] = frozenset(
-    {E.ACTION_FAILED, E.ACTION_COMPENSATED, E.SELF_HEAL_REVERTED, E.SYNC_SKIPPED}
+    {
+        E.ACTION_FAILED,
+        E.ACTION_COMPENSATED,
+        E.SELF_HEAL_REVERTED,
+        E.SYNC_SKIPPED,
+        E.PR_MERGED,
+        E.PR_CI_FAILED,
+        E.SYNC_CONFIRMED,
+    }
 )
 
 

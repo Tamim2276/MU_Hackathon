@@ -31,7 +31,7 @@ def create_plan(
         target=body.target,
         target_service=body.target_service,
         changes=[(c.field, c.previous, c.current) for c in body.changes],
-        remediation_adapter=body.remediation_adapter,
+        remediation_adapter=body.remediation_adapter or _default_adapter(request),
         missing=body.missing,
         actor=who.actor,
         role=who.role,
@@ -48,6 +48,13 @@ def list_plans(incident_id: str, svc: PlanSvc, _: Viewer) -> list[dict[str, Any]
 def edit_plan(plan_id: str, body: PlanEdit, svc: PlanSvc, who: Approver) -> dict[str, Any]:
     actions = [a.model_dump() for a in body.actions]
     return plan_out(svc.edit(plan_id, actions, actor=who.actor, role=who.role, rationale=body.rationale))
+
+
+def _default_adapter(request: Request) -> str:
+    try:
+        return str(request.app.state.container.get("remediation_default"))
+    except KeyError:
+        return "simulated_cluster"
 
 
 def _from_attribution(request: Request, incident_id: str, body: PlanCreate) -> PlanCreate:
