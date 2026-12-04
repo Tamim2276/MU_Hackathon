@@ -63,3 +63,12 @@ class AttributionRow(Base):
     run_id: Mapped[str] = mapped_column(String(16), index=True)
     created_at: Mapped[datetime] = mapped_column(TS)
     body: Mapped[dict[str, Any]] = mapped_column(Json)  # the full attribution as served by GET /evidence
+
+
+class ImpactRow(Base):
+    __tablename__ = "impact_assessments"
+    id: Mapped[int] = mapped_column(PK, primary_key=True, autoincrement=True)
+    incident_id: Mapped[str] = mapped_column(String(16), index=True)
+    run_id: Mapped[str] = mapped_column(String(16), index=True)
+    created_at: Mapped[datetime] = mapped_column(TS)
+    body: Mapped[dict[str, Any]] = mapped_column(Json)  # impact + severity decision as recorded

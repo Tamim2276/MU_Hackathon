@@ -107,6 +107,7 @@ class LocalIncidentSink:
         self.reports: list[Detection] = []
         self.attributions: list[tuple[str, Any, str]] = []
         self.declined: list[tuple[str, str, list[str], str]] = []
+        self.impacts: list[tuple[str, Any, Any, str]] = []
 
     def report_detection(self, d: Detection) -> str:
         with self._lock:
@@ -123,6 +124,10 @@ class LocalIncidentSink:
     def decline_attribution(self, incident_id: str, reason: str, missing: list[str], actor: str) -> None:
         with self._lock:
             self.declined.append((incident_id, reason, list(missing), actor))
+
+    def record_impact(self, incident_id: str, impact: Any, severity: Any, actor: str) -> None:
+        with self._lock:
+            self.impacts.append((incident_id, impact, severity, actor))
 
 
 class RecordingPublisher:
@@ -155,3 +160,22 @@ class InMemoryAttributions:
 
     def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
         return [b for _, _, r, b in self._rows if run_id is None or r == run_id]
+
+
+class InMemoryImpacts:
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._rows: list[tuple[str, str, dict[str, Any]]] = []  # (incident, run, body)
+
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> int:
+        with self._lock:
+            iid = len(self._rows) + 1
+            self._rows.append((incident_id, run_id, {**body, "id": iid}))
+            return iid
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        rows = [b for i, _, b in self._rows if i == incident_id]
+        return rows[-1] if rows else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        return [b for _, r, b in self._rows if run_id is None or r == run_id]

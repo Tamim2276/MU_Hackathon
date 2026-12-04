@@ -4,7 +4,7 @@ Names other owners may `get()` (never register them again):
   settings, slo_config, db_engine (SQL mode only), telemetry_store, metrics_query, log_query, trace_query,
   change_query, run_repository, platform_context, clock, fixtures, replay, tail, world_state_fallback,
   config_versions, slo_config_source, indicator_evaluator, snapshots, indicators, detections, detector,
-  dashboard_data.
+  dashboard_data, attributions, attribute_cause, evidence_reader, impacts, assess_impact.
 Optional names this module reads if another owner registers them: world_state, incident_command, event_store.
 
 `DATABASE_URL=memory://` runs everything in one process without PostgreSQL (tests, laptop demos).
@@ -22,6 +22,7 @@ from chabagan.adapters.persistence.memory.analysis import (
     InMemoryAttributions,
     InMemoryConfigVersions,
     InMemoryDetections,
+    InMemoryImpacts,
     InMemorySnapshots,
     LocalIncidentSink,
     RecordingPublisher,
@@ -34,6 +35,7 @@ from chabagan.application.usecases.analysis.context import StoredPlatformContext
 from chabagan.application.usecases.analysis.dashboard import dashboard_data
 from chabagan.application.usecases.analysis.detect import Detector, IndicatorService
 from chabagan.application.usecases.analysis.evidence import EvidenceReader
+from chabagan.application.usecases.analysis.impact import AssessImpact
 from chabagan.application.usecases.analysis.observe import RequestPathEvaluator
 from chabagan.application.usecases.analysis.replay import ReplayScenario
 from chabagan.application.usecases.analysis.slo_config import VersionedSloConfig
@@ -225,6 +227,21 @@ def register(container: Any, settings: Any) -> None:
             c.get("change_query"),
             c.get("run_repository"),
             c.get("attributions"),
+        ),
+    )
+    container.provide("impacts", lambda c: InMemoryImpacts() if _memory(c) else _sql("SqlImpacts")(c))
+    container.provide(
+        "assess_impact",
+        lambda c: AssessImpact(
+            c.get("metrics_query"),
+            c.get("run_repository"),
+            c.get("platform_context"),
+            c.get("snapshots"),
+            c.get("detections"),
+            c.get("attributions"),
+            _optional(c, "incident_command", "incident_sink_fallback"),
+            c.get("impacts"),
+            c.get("slo_config_source"),
         ),
     )
     container.provide(

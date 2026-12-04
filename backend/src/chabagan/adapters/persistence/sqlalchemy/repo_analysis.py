@@ -13,6 +13,7 @@ from chabagan.adapters.persistence.sqlalchemy.models.analysis import (
     AttributionRow,
     ConfigVersionRow,
     DetectionRow,
+    ImpactRow,
     IndicatorSnapshotRow,
 )
 from chabagan.application.ports.analysis import ConfigVersion, DetectionRecord
@@ -220,3 +221,32 @@ class SqlAttributions(_Base):
             if run_id:
                 q = q.where(AttributionRow.run_id == run_id)
             return [self._body(r) for r in s.execute(q).scalars()]
+
+
+class SqlImpacts(_Base):
+    def add(self, incident_id: str, run_id: str, body: dict[str, Any]) -> int:
+        with self._session() as s:
+            row = ImpactRow(incident_id=incident_id, run_id=run_id, created_at=datetime.now(UTC), body=body)
+            s.add(row)
+            s.commit()
+            return int(row.id)
+
+    def latest(self, incident_id: str) -> dict[str, Any] | None:
+        with self._session() as s:
+            row = (
+                s.execute(
+                    select(ImpactRow)
+                    .where(ImpactRow.incident_id == incident_id)
+                    .order_by(ImpactRow.id.desc())
+                )
+                .scalars()
+                .first()
+            )
+            return {**row.body, "id": row.id} if row else None
+
+    def list(self, run_id: str | None = None) -> list[dict[str, Any]]:
+        with self._session() as s:
+            q = select(ImpactRow).order_by(ImpactRow.id)
+            if run_id:
+                q = q.where(ImpactRow.run_id == run_id)
+            return [{**row.body, "id": row.id} for row in s.execute(q).scalars()]
