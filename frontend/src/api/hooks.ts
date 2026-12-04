@@ -2,8 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiFetch } from "@/api/client";
+import { apiFetch, apiFetchWithStatus } from "@/api/client";
 import type {
+  ApprovalBody,
+  Execution,
+  ExecuteResponse,
+  Plan,
+  PlanCreateBody,
   Attribution,
   AttributionDecisionBody,
   ChangeEvent,
@@ -145,4 +150,94 @@ export function useChangeSeverity(incidentId: string) {
       }),
     onSuccess: () => client.invalidateQueries(),
   });
+}
+
+const incidentPath = (id: string) => `/incidents/${encodeURIComponent(id)}`;
+
+/** GET /incidents/{id}/plans — every version, newest last. */
+export function usePlans(incidentId: string) {
+  return useApiGet<Plan[]>(`${incidentPath(incidentId)}/plans`, {
+    refetchMs: 3000,
+  });
+}
+
+/** GET /incidents/{id}/executions — before/after values once the worker applied them. */
+export function useExecutions(incidentId: string) {
+  return useApiGet<Execution[]>(`${incidentPath(incidentId)}/executions`, {
+    refetchMs: 2000,
+  });
+}
+
+function useIncidentMutation<B, R>(
+  incidentId: string,
+  method: "POST" | "PATCH",
+  suffix: string,
+) {
+  const { role } = useRole();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: B) =>
+      apiFetch<R>(`${incidentPath(incidentId)}${suffix}`, {
+        role,
+        method,
+        body,
+      }),
+    onSuccess: () => client.invalidateQueries(),
+  });
+}
+
+/** POST /incidents/{id}/plans — the recovery ladder for the attributed mechanism, with safety verdicts. */
+export function useProposePlan(incidentId: string) {
+  return useIncidentMutation<PlanCreateBody, Plan>(
+    incidentId,
+    "POST",
+    "/plans",
+  );
+}
+
+/** POST /incidents/{id}/approvals — approve / reject / escalate one exact action (args hash). */
+export function useDecideApproval(incidentId: string) {
+  return useIncidentMutation<ApprovalBody, Plan>(
+    incidentId,
+    "POST",
+    "/approvals",
+  );
+}
+
+/**
+ * POST /incidents/{id}/actions with an Idempotency-Key. Resolves with the HTTP status: 202 = queued now,
+ * 200 = the same key was seen before (a replay: recorded, no second effect).
+ */
+export function useExecuteAction(incidentId: string) {
+  const { role } = useRole();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ actionId, key }: { actionId: string; key: string }) =>
+      apiFetchWithStatus<ExecuteResponse>(
+        `${incidentPath(incidentId)}/actions`,
+        {
+          role,
+          method: "POST",
+          body: { action_id: actionId },
+          headers: { "Idempotency-Key": key },
+        },
+      ),
+    onSuccess: () => client.invalidateQueries(),
+  });
+}
+
+/** POST /incidents/{id}/closure {note} — human closure; 409 VERIFICATION_MISSING without a verification. */
+export function useCloseIncident(incidentId: string) {
+  return useIncidentMutation<{ note: string }, unknown>(
+    incidentId,
+    "POST",
+    "/closure",
+  );
+}
+
+/** GET /evidence/{run}/{ref} — one evidence item for the viewer page. */
+export function useEvidenceItem(runId: string, ref: string) {
+  return useApiGet<EvidenceLookup>(
+    `/evidence/${encodeURIComponent(runId)}/${encodeURIComponent(ref)}`,
+  );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { Banners } from "@/components/Banners";
 import { isMockMode } from "@/api/config";
+import { LiveBanners } from "@/components/LiveBanners";
 import { Nav, NavFallback } from "@/components/Nav";
 import { QueryProvider } from "@/components/QueryProvider";
 import { RoleProvider } from "@/components/RoleProvider";
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Suspense fallback={<NavFallback />}>
                 <Nav />
               </Suspense>
-              <Banners mockData={isMockMode()} />
+              <LiveBanners mockData={isMockMode()} />
               <div className="flex-1">{children}</div>
             </ToastProvider>
           </QueryProvider>

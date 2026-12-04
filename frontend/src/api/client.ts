@@ -1,6 +1,7 @@
 import { apiBase, isMockMode } from "@/api/config";
 import { findMock } from "@/api/mocks";
 import type { ErrorBody } from "@/api/types";
+import { clearReadOnly, markReadOnly } from "@/lib/readOnly";
 import type { RoleId } from "@/lib/roles";
 
 /** A failed call, carrying the §12 error body so the UI can show message + detail. */
@@ -60,6 +61,17 @@ export type ApiRequest = {
 
 /** One call to the platform API (through nginx). Every request carries the acting role. */
 export async function apiFetch<T>(path: string, req: ApiRequest): Promise<T> {
+  return (await apiFetchWithStatus<T>(path, req)).body;
+}
+
+/**
+ * Same call, also returning the HTTP status — needed where 202 and 200 mean different things
+ * (POST /actions: 202 = first execution queued, 200 = idempotent replay of the same key).
+ */
+export async function apiFetchWithStatus<T>(
+  path: string,
+  req: ApiRequest,
+): Promise<{ status: number; body: T }> {
   const method = req.method ?? "GET";
   if (isMockMode()) {
     const mock = findMock(path);
@@ -71,7 +83,7 @@ export async function apiFetch<T>(path: string, req: ApiRequest): Promise<T> {
         "Mock mode only serves section 6.5 GETs.",
       );
     }
-    return structuredClone(mock) as T;
+    return { status: 200, body: structuredClone(mock) as T };
   }
   let res: Response;
   try {
@@ -95,6 +107,11 @@ export async function apiFetch<T>(path: string, req: ApiRequest): Promise<T> {
       String(err),
     );
   }
-  if (!res.ok) throw await toApiError(res);
-  return (await res.json()) as T;
+  if (!res.ok) {
+    const err = await toApiError(res);
+    if (err.code === "READ_ONLY_MODE") markReadOnly();
+    throw err;
+  }
+  if (method !== "GET") clearReadOnly(); // a write went through: the audit store is reachable again
+  return { status: res.status, body: (await res.json()) as T };
 }

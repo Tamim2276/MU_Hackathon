@@ -450,3 +450,86 @@ export type ImpactAssessment = {
 
 /** PATCH /incidents/{id} to change severity (needs a reason, permission change_severity). */
 export type SeverityPatch = { severity: string; reason: string };
+
+/** Safety chain verdict of one guard (Ragib, BUILD_PLAN 4.11). */
+export type Verdict = {
+  guard: string;
+  outcome: "pass" | "hold" | "refuse";
+  reason: string;
+};
+
+/** One planned action (Ragib, schemas/plans.py → action_out). */
+export type PlannedAction = {
+  id: string;
+  order: number;
+  type: string;
+  ladder_level: string | null;
+  target: string;
+  params: Record<string, unknown>;
+  args_hash: string;
+  idempotency_class: string;
+  reversible: boolean | string;
+  reversibility: string;
+  blast_radius: string;
+  required_autonomy: string | null;
+  out_of_band: boolean;
+  verdicts: Verdict[];
+  decision: "allow" | "hold" | "refuse";
+  status: string;
+};
+
+/** GET /incidents/{id}/plans item (schemas/plans.py → plan_out). */
+export type Plan = {
+  id: string;
+  incident_id: string;
+  version: number;
+  status: string;
+  created_by: string;
+  created_at: string | null;
+  rationale: string | null;
+  edited_from: string | null;
+  approval_requested_at: string | null;
+  actions: PlannedAction[];
+};
+
+/** POST /incidents/{id}/plans body. */
+export type PlanCreateBody = {
+  mechanism: string;
+  target: string;
+  target_service?: string | null;
+  changes: { field: string; previous: string; current: string }[];
+  remediation_adapter: "simulated_cluster" | "git_pr";
+  missing?: string[];
+};
+
+/** POST /incidents/{id}/approvals body: the exact action and its arguments hash. */
+export type ApprovalBody = {
+  plan_id: string;
+  action_id: string | null;
+  decision: "approved" | "rejected" | "escalated";
+  args_hash: string;
+  rationale: string;
+};
+
+/** POST /incidents/{id}/actions response: 202 first time, 200 + the same body on replay. */
+export type ExecuteResponse = {
+  execution_id: string;
+  action_id: string;
+  status: string;
+  idempotency_key: string;
+};
+
+/** GET /incidents/{id}/executions item. */
+export type Execution = {
+  id: string;
+  action_id: string;
+  idempotency_key: string;
+  status: string;
+  actor: string;
+  adapter: string;
+  before_value: unknown;
+  after_value: unknown;
+  error: string | null;
+  queued_at: string | null;
+  applied_at: string | null;
+};

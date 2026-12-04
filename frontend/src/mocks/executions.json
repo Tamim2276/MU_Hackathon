@@ -1,0 +1,19 @@
+[
+  {
+    "id": "EXE-0003",
+    "action_id": "ACT-0009",
+    "idempotency_key": "ui-7f1c",
+    "status": "applied",
+    "actor": "demo-platform_engineer",
+    "adapter": "simulated_cluster",
+    "before_value": {
+      "trafficPolicy.connectionPool.tcp.maxConnections": "20"
+    },
+    "after_value": {
+      "trafficPolicy.connectionPool.tcp.maxConnections": "200"
+    },
+    "error": null,
+    "queued_at": "2026-12-02T20:06:00Z",
+    "applied_at": "2026-12-02T20:06:02Z"
+  }
+]

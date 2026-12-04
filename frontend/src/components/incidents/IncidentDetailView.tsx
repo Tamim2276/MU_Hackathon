@@ -9,14 +9,33 @@ import { describeError } from "@/components/Toast";
 
 import { CauseTab } from "./CauseTab";
 import { ImpactTab } from "./ImpactTab";
+import { HistoryTab } from "./HistoryTab";
+import { PlanTab } from "./PlanTab";
+import { VerifyCloseTab } from "./VerifyCloseTab";
 import { IncidentHeader } from "./IncidentHeader";
 import { OverviewTab } from "./OverviewTab";
 
-export const TABS = ["Overview", "Cause", "Impact"] as const;
+export const TABS = [
+  "Overview",
+  "Cause",
+  "Impact",
+  "Plan & actions",
+  "Verify & close",
+  "History",
+] as const;
 type Tab = (typeof TABS)[number];
 
+/** Open the tab where the next human step is, so the flow needs no hunting (UX for CP2). */
+export function defaultTab(status: string): Tab {
+  if (["PLANNING", "AWAITING_APPROVAL", "EXECUTING"].includes(status))
+    return "Plan & actions";
+  if (["VERIFYING", "RESOLVED"].includes(status)) return "Verify & close";
+  if (status === "NEEDS_REVIEW") return "Cause";
+  return "Overview";
+}
+
 export function IncidentDetailView({ id }: { id: string }) {
-  const [tab, setTab] = useState<Tab>("Overview");
+  const [chosen, setTab] = useState<Tab | null>(null);
   const incident = useIncident(id);
   const runs = useRuns();
 
@@ -35,6 +54,7 @@ export function IncidentDetailView({ id }: { id: string }) {
     );
 
   const inc = incident.data;
+  const tab = chosen ?? defaultTab(inc.status);
   const run = runs.data?.find((r) => r.id === inc.run_id);
   return (
     <div className="flex flex-col gap-4">
@@ -75,6 +95,9 @@ export function IncidentDetailView({ id }: { id: string }) {
           <CauseTab incidentId={inc.id} status={inc.status} />
         )}
         {tab === "Impact" && <ImpactTab incident={inc} />}
+        {tab === "Plan & actions" && <PlanTab incident={inc} />}
+        {tab === "Verify & close" && <VerifyCloseTab incident={inc} />}
+        {tab === "History" && <HistoryTab incidentId={inc.id} />}
       </div>
     </div>
   );
