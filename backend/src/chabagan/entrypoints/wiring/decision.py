@@ -69,10 +69,24 @@ def _yaml(settings: Any, name: str) -> dict[str, Any]:
     return yaml.safe_load((settings.config_path / name).read_text()) or {}
 
 
+class ScenarioOrWallClock:
+    """Scenario time for a run the scenario clock knows; wall time otherwise (never a 500)."""
+
+    def __init__(self, scenario: Any) -> None:
+        self._scenario = scenario
+        self._wall = WallClock()
+
+    def now(self, run_id: str | None = None) -> datetime:
+        try:
+            return self._scenario.now(run_id)
+        except KeyError:  # an incident whose run is unknown to this clock (e.g. seeded by hand)
+            return self._wall.now(run_id)
+
+
 def _clock(c: Any) -> Any:
     """Yeaser's scenario clock when it is registered (replays get scenario time), else the wall clock."""
     try:
-        return c.get("clock")
+        return ScenarioOrWallClock(c.get("clock"))
     except KeyError:
         return WallClock()
 

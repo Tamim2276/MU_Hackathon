@@ -59,3 +59,13 @@ def test_no_fault_flag_means_writable() -> None:
     c = Container()
     decision.register(c, Settings(database_url="memory://"))
     assert c.get("decision_status").flags()["read_only"] is False
+
+
+def test_decision_clock_falls_back_to_wall_time_for_an_unknown_run() -> None:
+    from chabagan.entrypoints.wiring.decision import ScenarioOrWallClock
+
+    class Scenario:
+        def now(self, run_id=None):
+            raise KeyError(f"unknown run {run_id}")
+
+    assert ScenarioOrWallClock(Scenario()).now("RUN-404").tzinfo is not None
