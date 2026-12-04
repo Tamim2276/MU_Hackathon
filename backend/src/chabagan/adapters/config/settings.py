@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     fault_audit_store_down: bool = False
     fault_request_path_down: bool = False
     labels_file: str = ""  # R14 calibration labels; empty = backend/tests/acceptance/our_labels.json
+    gitops_dir: str = ""  # R11 local GitOps repos; empty = <repo>/var/gitops
 
     @property
     def gemini_configured(self) -> bool:
@@ -63,3 +64,9 @@ class Settings(BaseSettings):
         if self.labels_file:
             return Path(self.labels_file).resolve()
         return self.fixtures_path.parent / "backend" / "tests" / "acceptance" / "our_labels.json"
+
+    @property
+    def gitops_path(self) -> Path:
+        if self.gitops_dir:
+            return Path(self.gitops_dir).resolve()
+        return self.fixtures_path.parent / "var" / "gitops"

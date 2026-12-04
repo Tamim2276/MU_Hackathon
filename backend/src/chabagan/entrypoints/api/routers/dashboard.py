@@ -14,6 +14,7 @@ from the first commit and fills in as each part lands. Nothing is invented.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -22,6 +23,7 @@ from fastapi import APIRouter, Request
 
 from chabagan.entrypoints.api.schemas.dashboard import DashboardSummary, PlatformTiles
 
+log = logging.getLogger("dashboard")
 router = APIRouter(tags=["dashboard"])
 
 SEVERITIES = ("SEV-1", "SEV-2", "SEV-3", "UNATTRIBUTED")
@@ -38,8 +40,13 @@ def _provider(container: Any, name: str) -> Callable[[], Any] | None:
 
 
 def _call(container: Any, name: str, default: Any) -> Any:
-    provider = _provider(container, name)
-    return default if provider is None else provider()
+    """Call a provider; if it fails (e.g. its database is down) the section is unknown, not invented."""
+    try:
+        provider = _provider(container, name)
+        return default if provider is None else provider()
+    except Exception:
+        log.warning("dashboard provider %s failed; section left empty", name, exc_info=True)
+        return default
 
 
 def build_summary(container: Any, now: datetime) -> DashboardSummary:

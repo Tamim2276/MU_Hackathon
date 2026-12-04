@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useIncident, useRuns } from "@/api/hooks";
 import { describeError } from "@/components/Toast";
 
+import { AgentTab } from "./AgentTab";
 import { CauseTab } from "./CauseTab";
 import { ImpactTab } from "./ImpactTab";
 import { HistoryTab } from "./HistoryTab";
@@ -22,6 +23,7 @@ export const TABS = [
   "Plan & actions",
   "Verify & close",
   "History",
+  "Agent",
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -98,6 +100,7 @@ export function IncidentDetailView({ id }: { id: string }) {
         {tab === "Plan & actions" && <PlanTab incident={inc} />}
         {tab === "Verify & close" && <VerifyCloseTab incident={inc} />}
         {tab === "History" && <HistoryTab incidentId={inc.id} />}
+        {tab === "Agent" && <AgentTab incident={inc} />}
       </div>
     </div>
   );

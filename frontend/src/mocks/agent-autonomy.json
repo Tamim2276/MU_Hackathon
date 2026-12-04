@@ -1,0 +1,17 @@
+{
+  "default": "L1",
+  "per_action": {
+    "retry_with_backoff": "L3",
+    "refresh": "L3",
+    "circuit_break_route": "L3",
+    "shed_load": "L2",
+    "fall_back": "L2",
+    "set_field": "L2",
+    "open_revert_pr": "L1",
+    "quarantine_pod": "L2",
+    "quarantine_subset": "L2",
+    "restart_pod": "L2",
+    "escalate": "L3"
+  },
+  "kill_switch": false
+}

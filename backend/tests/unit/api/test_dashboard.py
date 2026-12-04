@@ -34,7 +34,8 @@ def _client(container: Container | None) -> TestClient:
 
 
 def test_without_providers_the_page_still_answers_with_empty_sections() -> None:
-    body = _client(None).get("/dashboard/summary").json()
+    # An empty container: no provider registered (independent of any local database).
+    body = _client(Container()).get("/dashboard/summary").json()
     assert body["services"] == []
     assert body["incidents"] == {"SEV-1": 0, "SEV-2": 0, "SEV-3": 0, "UNATTRIBUTED": 0}
     assert body["platform"]["worker"] == {"healthy": None, "heartbeat_age_s": None}  # unknown, not "healthy"

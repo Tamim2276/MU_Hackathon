@@ -42,4 +42,7 @@ def create_app(container: wiring.Container | None = None, settings: Settings | N
         router = getattr(module, "router", None)
         if router is not None:
             app.include_router(router)
+        install = getattr(module, "install", None)
+        if callable(install):  # a router module may also add middleware (A8 self-telemetry)
+            install(app)
     return app

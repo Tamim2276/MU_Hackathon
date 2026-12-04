@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { describeError } from "@/components/Toast";
@@ -126,8 +127,23 @@ export function IncidentTable({
   );
 }
 
+/** Filters given in the URL (?severity=SEV-1 from the dashboard links), so links land pre-filtered. */
+export function filtersFromQuery(
+  params: URLSearchParams | null,
+): IncidentFilters {
+  return {
+    status: params?.get("status") ?? "",
+    severity: params?.get("severity") ?? "",
+    service: params?.get("service") ?? "",
+    run_id: params?.get("run_id") ?? "",
+  };
+}
+
 export function IncidentList() {
-  const [filters, setFilters] = useState<IncidentFilters>(NO_FILTERS);
+  const params = useSearchParams();
+  const [filters, setFilters] = useState<IncidentFilters>(() =>
+    filtersFromQuery(params),
+  );
   const filtered = useIncidents(incidentsPath(filters));
   const all = useIncidents("/incidents"); // options for the service / run dropdowns
   const runs = useRuns();
