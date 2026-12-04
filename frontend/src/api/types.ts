@@ -65,3 +65,38 @@ export type DashboardSummary = {
   platform: PlatformTiles;
   alerts: AlertState[];
 };
+
+/** GET /scenarios (Yeaser). Shape agreed by the UI; see contract note in the A3 PR. */
+export type Reading = "corrected" | "part1" | "advanced";
+
+export type ScenarioInfo = {
+  id: string;
+  title: string;
+  kind: "part1" | "advanced" | "variant" | "agentic";
+  readings: Reading[];
+  requirements: string[];
+};
+
+/** GET /runs, POST /runs (Yeaser). Columns from the runs table, BUILD_PLAN 5.2. */
+export type RunStatus =
+  "ingesting" | "replaying" | "tail" | "analysed" | "stopped" | "failed";
+
+export type Run = {
+  id: string;
+  scenario: string;
+  kind: string;
+  reading: Reading;
+  status: RunStatus;
+  window_start: string;
+  window_end: string;
+  clock_at: string | null;
+  speed: number;
+  created_by: string;
+  created_at: string;
+};
+
+export type StartRunRequest = {
+  scenario: string;
+  reading: Reading;
+  speed: number;
+};

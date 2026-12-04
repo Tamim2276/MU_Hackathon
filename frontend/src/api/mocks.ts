@@ -2,6 +2,8 @@ import dashboardSummary from "@/mocks/dashboard-summary.json";
 import history from "@/mocks/history.json";
 import incident from "@/mocks/incident.json";
 import indicators from "@/mocks/indicators.json";
+import runs from "@/mocks/runs.json";
+import scenarios from "@/mocks/scenarios.json";
 import systemStatus from "@/mocks/system-status.json";
 import trajectory from "@/mocks/trajectory.json";
 
@@ -13,6 +15,8 @@ const ROUTES: [RegExp, unknown][] = [
   [/^\/incidents\/[^/]+$/, incident],
   [/^\/history\/[^/]+$/, history],
   [/^\/agent\/runs\/[^/]+\/trajectory$/, trajectory],
+  [/^\/scenarios$/, scenarios],
+  [/^\/runs$/, runs],
 ];
 
 export function findMock(path: string): unknown | undefined {
