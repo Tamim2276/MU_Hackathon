@@ -22,6 +22,7 @@ from chabagan.entrypoints.api.errors import install_error_handlers
 
 def create_app(container: wiring.Container | None = None, settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
+    wiring.preload()  # before request threads and the metrics flush thread start (import deadlock)
     app = FastAPI(title="CHA-BAGAN OPS AI", version=settings.app_version)
     app.state.container = container or wiring.build(settings)
     install_error_handlers(app)

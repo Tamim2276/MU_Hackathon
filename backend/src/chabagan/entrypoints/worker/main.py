@@ -40,12 +40,10 @@ def _run_forever(loop: Loop, stop: threading.Event) -> None:
 
 
 def preload() -> None:
-    """Import the SQL table modules once, before any loop thread starts.
+    """Load the SQL table modules before any loop thread starts (see wiring.preload)."""
+    from chabagan.entrypoints import wiring
 
-    The models package imports every table module; doing that from several threads at once can trip
-    Python's import lock ("_DeadlockError ... models.analysis"). One import here makes later ones no-ops.
-    """
-    importlib.import_module("chabagan.adapters.persistence.sqlalchemy.models")
+    wiring.preload()
 
 
 def main() -> None:

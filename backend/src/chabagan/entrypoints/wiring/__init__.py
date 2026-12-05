@@ -47,6 +47,13 @@ class Container:
             return self._instances[name]
 
 
+def preload() -> None:
+    """Import the SQL table modules once, before any thread starts (worker loops, API request threads,
+    the API's metrics flush thread). The models package imports every table module; doing that from
+    two threads at once trips Python's import lock ("_DeadlockError ... models.analysis")."""
+    importlib.import_module("chabagan.adapters.persistence.sqlalchemy.models")
+
+
 def build(settings: Any) -> Container:
     container = Container()
     for info in pkgutil.iter_modules(__path__):

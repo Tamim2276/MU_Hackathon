@@ -63,6 +63,9 @@ class AgentCore:
             "started_at": str(self.d.now()), "ended_at": None, "steps": 0, "tool_calls": 0,
             "tokens_in": 0, "tokens_out": 0, "wall_ms": 0, "stop_reason": None,
             "budget": dict(tracker.budget.__dict__), "ai_suggest": self.ai_suggest,
+            # where this run sits in the incident history: events between two runs were done by a
+            # human or the worker (approval, verifier loop), and the flow graph shows them in order
+            "history_seq_start": self._history_seq(incident_id), "history_seq_end": None,
         }  # fmt: skip
         self.d.store.save_run(run)
         return RunContext(run=run, tracker=tracker, facts=self._known_facts(incident_id))
@@ -290,8 +293,16 @@ class AgentCore:
     def _save(self, ctx: RunContext) -> None:
         t = ctx.tracker
         ctx.run.update(steps=t.steps, tool_calls=t.tool_calls, tokens_in=t.tokens,
-                       wall_ms=int((self.d.mono() - float(t.started_at or 0)) * 1000))  # fmt: skip
+                       wall_ms=int((self.d.mono() - float(t.started_at or 0)) * 1000),
+                       history_seq_end=self._history_seq(ctx.incident_id))  # fmt: skip
         self.d.store.save_run(ctx.run)
+
+    def _history_seq(self, incident_id: str) -> int:
+        """The incident history's last sequence number (0 when it cannot be read)."""
+        try:
+            return max((int(e.seq) for e in self.d.incidents.history(incident_id)), default=0)
+        except (AttributeError, DomainError):
+            return 0
 
     def _route(self, ctx: RunContext, decision: RouteDecision) -> None:
         self.d.store.add_route({"agent_run_id": ctx.run["id"], "step_no": ctx.next_step(),

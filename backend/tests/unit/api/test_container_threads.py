@@ -45,3 +45,12 @@ def test_worker_preloads_the_sql_table_modules_before_loops_start() -> None:
 
     preload()
     assert "chabagan.adapters.persistence.sqlalchemy.models.analysis" in sys.modules
+
+
+def test_the_api_preloads_the_sql_table_modules_too() -> None:
+    """The API's request threads and its metrics flush thread raced on the same import."""
+    import inspect
+
+    from chabagan.entrypoints.api import app
+
+    assert "wiring.preload()" in inspect.getsource(app.create_app)
