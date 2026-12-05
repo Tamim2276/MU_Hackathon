@@ -94,6 +94,47 @@ HUMAN_ASK = {
 }
 
 STOPPED_RUN = {"killed", "stopped_budget", "stopped", "taken_over"}
+
+GENERIC_LEAF = {"attempts", "version", "timeout", "enabled", "value"}
+
+
+def short_field(field: str) -> str:
+    """Short setting name: ...tcp.maxConnections -> maxConnections, ...retries.attempts kept whole."""
+    parts = [p for p in str(field or "").split(".") if p]
+    if not parts:
+        return str(field or "")
+    if parts[-1] in GENERIC_LEAF and len(parts) > 1:
+        return ".".join(parts[-2:])
+    return parts[-1]
+
+
+def describe_attribution(att: Mapping[str, Any]) -> str:
+    """One plain line for an attribution: the object and exactly which settings changed, or why none."""
+    decision = str(att.get("decision") or "")
+    if decision != "ATTRIBUTED" or not att.get("object_name"):
+        why = str(att.get("reason") or att.get("narrative") or "no change explains the failure").strip()
+        return f"no cause named: {why}"[:220]
+    obj = f"{att.get('object_kind')}/{att.get('object_name')}"
+    changes = [
+        f"{short_field(c.get('field', ''))} {c.get('previous')} → {c.get('current')}"
+        for c in (att.get("changes") or [])[:3]
+        if isinstance(c, Mapping)
+    ]
+    return f"cause: {obj}" + (f" ({', '.join(changes)})" if changes else "")
+
+
+def describe_plan(
+    plan_id: str, status: str, action: str, target: str, decision: str, holds: Sequence[str] = ()
+) -> str:
+    """One plain line for a plan: the first action, the safety chain's decision and why it was held."""
+    line = f"{plan_id}: {action.replace('_', ' ')} on {target} → {decision}"
+    if decision == "hold" and status == "awaiting_approval":
+        line += " (needs a named human)"
+    if holds:
+        line += ": " + "; ".join(h[:90] for h in holds[:2])
+    return line
+
+
 SYSTEM_ROLES = {"agent", "system", ""}
 
 
@@ -108,9 +149,10 @@ def _event_moves(prev: str, e: Mapping[str, Any]) -> list[tuple[str, str, str, s
     note = str(e.get("note") or "").strip()
     who = _who(e)
     by = f"{actor} ({e.get('role')})" if who == "human" else actor
-    tail = f": {note}" if note else ""
+    detail = str(e.get("detail") or "").strip()  # what was produced (cause, plan), added by the caller
+    tail = f": {detail or note}" if (detail or note) else ""
     if kind == "cause_attributed":
-        return [(prev, "attribution", "cause_found", f"{by} named the cause{tail}", who)]
+        return [(prev, "attribution", "cause_found", detail or f"{by} named the cause{tail}", who)]
     if kind == "cause_declined":
         return [
             (prev, "attribution", "cause_missing", f"{by} could not name a cause{tail}", who),
@@ -120,7 +162,7 @@ def _event_moves(prev: str, e: Mapping[str, Any]) -> list[tuple[str, str, str, s
         verb = "confirmed" if kind == "attribution_confirmed" else "corrected"
         return [(prev, "attribution", "cause_found", f"{by} {verb} the cause{tail}", who)]
     if kind == "impact_assessed":
-        return [(prev, "impact", "impact_known", f"{by} assessed who is affected{tail}", who)]
+        return [(prev, "impact", "impact_known", detail or f"{by} assessed who is affected{tail}", who)]
     if kind == "approval_granted":
         return [(prev, "executor", "approved", f"{by} approved the plan; the worker applies it", who)]
     if kind == "approval_rejected":

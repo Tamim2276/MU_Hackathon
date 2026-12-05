@@ -10,6 +10,7 @@ import type { NodeState } from "./layout";
 export type FlowNodeData = {
   node: FlowNode;
   state: NodeState;
+  output?: string;
   selected: boolean;
   live: boolean;
 };
@@ -36,7 +37,7 @@ const hidden = "!h-2 !w-2 !min-h-0 !min-w-0 !border-0 !bg-transparent";
 
 /** One box: the agent (or human gate / ending), how often it was reached, and whether it is current. */
 export function FlowNodeCard({ data }: NodeProps<FlowRFNode>) {
-  const { node, state, selected, live } = data;
+  const { node, state, selected, live, output } = data;
   const visited = state.visits > 0;
   const hub = node.kind === "hub";
   const human = node.kind === "human";
@@ -46,7 +47,7 @@ export function FlowNodeCard({ data }: NodeProps<FlowRFNode>) {
       data-visited={visited ? "yes" : "no"}
       data-current={state.current ? "yes" : "no"}
       className={clsx(
-        "relative w-[210px] cursor-pointer rounded-lg border-2 px-3 py-2 text-left shadow-sm transition",
+        "relative w-[230px] cursor-pointer rounded-lg border-2 px-3 py-2 text-left shadow-sm transition",
         hub && "border-dashed border-slate-400 bg-slate-50",
         !hub && !visited && "border-slate-200 bg-white opacity-60",
         !hub && visited && !human && "border-indigo-500 bg-indigo-50",
@@ -94,11 +95,20 @@ export function FlowNodeCard({ data }: NodeProps<FlowRFNode>) {
         </span>
         <span className="font-semibold text-slate-900">{node.label}</span>
       </div>
-      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">
-        {hub
-          ? "Decides every next step (AI suggests, code allows)"
-          : node.explain}
-      </p>
+      {output ? (
+        <p
+          data-testid={`flow-output-${node.id}`}
+          className="mt-1 line-clamp-3 rounded bg-white/90 px-1.5 py-1 text-[11px] leading-snug font-medium text-slate-900 ring-1 ring-slate-200"
+        >
+          {output}
+        </p>
+      ) : (
+        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600">
+          {hub
+            ? "Decides every next step (AI suggests, code allows)"
+            : node.explain}
+        </p>
+      )}
       {(state.steps.length > 0 || state.loops > 0) && (
         <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
           {state.steps.length > 0 && (

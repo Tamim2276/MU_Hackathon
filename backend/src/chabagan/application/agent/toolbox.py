@@ -18,6 +18,7 @@ from typing import Any
 from chabagan.application.ports.remediation import RemediationCommand
 from chabagan.application.usecases.decision.dispatch import field_changes
 from chabagan.domain.agent import AGENT_TOOLS
+from chabagan.domain.agent.flow import describe_attribution, describe_plan
 from chabagan.domain.guardrails import REJECT, BudgetTracker, GuardrailDecision, InputGuard, ToolGuard
 from chabagan.domain.shared.errors import DomainError
 
@@ -255,9 +256,8 @@ class Toolbox:
         if att is None:
             self.d.attribute_cause.run(ctx.incident_id, inc["run_id"], inc["service"])
             att = self.d.attributions.latest(ctx.incident_id) or {}
-        cause = f"{att.get('object_kind')}/{att.get('object_name')}" if att.get("object_name") else "no cause"
         refs = [e.get("ref") for e in att.get("evidence", []) if e.get("ref")]
-        return {"summary": f"{att.get('decision')}: {cause}", "decision": att.get("decision"),
+        return {"summary": describe_attribution(att), "decision": att.get("decision"),
                 "produced_by": att.get("produced_by"), "refs": refs,
                 "why": "mechanism match ranks first"}  # fmt: skip
 
@@ -282,7 +282,9 @@ class Toolbox:
         )  # fmt: skip
         primary = plan.primary
         holds = [f"{v.guard}: {v.reason}" for v in primary.verdicts if v.outcome != "pass"]
-        return {"summary": f"{plan.id} {plan.status}; {primary.type} -> {primary.decision}",
+        summary = describe_plan(plan.id, plan.status, primary.type, primary.target, primary.decision,
+                                [v.reason for v in primary.verdicts if v.outcome != "pass"])  # fmt: skip
+        return {"summary": summary,
                 "plan_id": plan.id, "status": plan.status, "decision": primary.decision,
                 "holds": holds, "refs": [plan.id]}  # fmt: skip
 
