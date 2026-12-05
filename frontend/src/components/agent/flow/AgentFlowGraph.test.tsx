@@ -224,3 +224,22 @@ describe("AgentFlowGraph", () => {
     expect(new Headers(post?.[1]?.headers).get("X-Role")).toBeTruthy();
   });
 });
+
+describe("every agent's output", () => {
+  it("each box shows what it produced and the list shows every step", async () => {
+    const { stepOutput } = await import("./layout");
+    const attribution = graph.path.find((p) => p.to === "attribution")!;
+    expect(stepOutput(attribution)).toMatch(/^cause: .+→/);
+    const investigator = graph.path.find((p) => p.to === "investigator")!;
+    expect(stepOutput(investigator)).toMatch(/metric samples/);
+    renderGraph(
+      vi.fn(async (url: string | URL | Request) => (void url, json(graph))),
+    );
+    const out = await screen.findByTestId("flow-output-attribution");
+    expect(out.textContent).toMatch(/^cause: /);
+    const list = screen.getByRole("region", { name: "Every step's output" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(
+      graph.path.length,
+    );
+  });
+});

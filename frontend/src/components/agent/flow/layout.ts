@@ -3,7 +3,13 @@
  * phases), which handle each edge uses, and what the path so far says about every node and move.
  * No React here, so it is easy to test.
  */
-import type { AgentGraph, FlowEdge, MoveBy, PathStep } from "@/api/agentGraph";
+import {
+  situationText,
+  type AgentGraph,
+  type FlowEdge,
+  type MoveBy,
+  type PathStep,
+} from "@/api/agentGraph";
 
 export const COL_W = 290;
 export const ROW_H = 120;
@@ -169,4 +175,26 @@ export function headline(
     return `Stopped: ${last?.reason ?? "the run ended early"}.`;
   }
   return `Last step: ${label}.`;
+}
+
+/** What one step produced, in one line: the agent's tool results, or what the worker / a person did. */
+export function stepOutput(p: PathStep): string {
+  const results = p.did.map((d) => d.result).filter(Boolean);
+  if (results.length) {
+    if (p.to === "investigator") return results.join(" · ");
+    return results[results.length - 1];
+  }
+  if (p.by !== "agent") return p.reason;
+  if (p.to === "waiting_human") return `Paused: ${situationText(p.situation)}`;
+  if (p.to === "done") return "Finished";
+  if (p.to === "escalate") return "Handed to a human";
+  if (p.to === "stop") return `Stopped: ${p.reason}`;
+  return situationText(p.situation);
+}
+
+/** The latest output of every box, from the moves shown so far. */
+export function nodeOutputs(shown: PathStep[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of shown) out[p.to] = stepOutput(p);
+  return out;
 }

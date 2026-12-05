@@ -23,9 +23,7 @@
       "label": "Triage",
       "explain": "Checks whether real users are hurt (the SLO), or whether this can be closed.",
       "stage": 0,
-      "tools": [
-        "evaluate_slo"
-      ]
+      "tools": ["evaluate_slo"]
     },
     {
       "id": "investigator",
@@ -47,10 +45,7 @@
       "label": "Attribution",
       "explain": "Names the change that caused it, citing evidence, or declines and asks a human.",
       "stage": 2,
-      "tools": [
-        "ask_operator",
-        "propose_attribution"
-      ]
+      "tools": ["ask_operator", "propose_attribution"]
     },
     {
       "id": "impact",
@@ -58,9 +53,7 @@
       "label": "Impact",
       "explain": "Works out who is affected and how badly (blast radius and severity).",
       "stage": 3,
-      "tools": [
-        "evaluate_slo"
-      ]
+      "tools": ["evaluate_slo"]
     },
     {
       "id": "planner",
@@ -68,9 +61,7 @@
       "label": "Planner",
       "explain": "Proposes the safest fix from the recovery ladder; the safety chain checks it.",
       "stage": 4,
-      "tools": [
-        "propose_plan"
-      ]
+      "tools": ["propose_plan"]
     },
     {
       "id": "executor",
@@ -78,10 +69,7 @@
       "label": "Executor",
       "explain": "Applies the approved fix (simulated cluster or a revert pull request).",
       "stage": 5,
-      "tools": [
-        "apply_simulated_action",
-        "open_revert_pr"
-      ]
+      "tools": ["apply_simulated_action", "open_revert_pr"]
     },
     {
       "id": "verifier",
@@ -89,9 +77,7 @@
       "label": "Verifier",
       "explain": "Checks that users recovered, not just that the action succeeded.",
       "stage": 6,
-      "tools": [
-        "evaluate_slo"
-      ]
+      "tools": ["evaluate_slo"]
     },
     {
       "id": "learner",
@@ -138,245 +124,189 @@
     {
       "from": "start",
       "to": "triage",
-      "situations": [
-        "new"
-      ],
+      "situations": ["new"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "triage",
       "to": "done",
-      "situations": [
-        "users_fine"
-      ],
+      "situations": ["users_fine"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "triage",
       "to": "investigator",
-      "situations": [
-        "users_hurt"
-      ],
+      "situations": ["users_hurt"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "investigator",
       "to": "attribution",
-      "situations": [
-        "investigated"
-      ],
+      "situations": ["investigated"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "investigator",
       "to": "investigator",
-      "situations": [
-        "investigated"
-      ],
+      "situations": ["investigated"],
       "default": false,
       "direction": "loop"
     },
     {
       "from": "attribution",
       "to": "impact",
-      "situations": [
-        "cause_found"
-      ],
+      "situations": ["cause_found"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "attribution",
       "to": "investigator",
-      "situations": [
-        "cause_found",
-        "cause_missing"
-      ],
+      "situations": ["cause_found", "cause_missing"],
       "default": false,
       "direction": "backward"
     },
     {
       "from": "waiting_human",
       "to": "impact",
-      "situations": [
-        "cause_found"
-      ],
+      "situations": ["cause_found"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "waiting_human",
       "to": "investigator",
-      "situations": [
-        "cause_found"
-      ],
+      "situations": ["cause_found"],
       "default": false,
       "direction": "forward"
     },
     {
       "from": "attribution",
       "to": "waiting_human",
-      "situations": [
-        "cause_missing"
-      ],
+      "situations": ["cause_missing"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "impact",
       "to": "planner",
-      "situations": [
-        "impact_known"
-      ],
+      "situations": ["impact_known"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "planner",
       "to": "executor",
-      "situations": [
-        "plan_allowed"
-      ],
+      "situations": ["plan_allowed"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "planner",
       "to": "planner",
-      "situations": [
-        "plan_allowed"
-      ],
+      "situations": ["plan_allowed"],
       "default": false,
       "direction": "loop"
     },
     {
       "from": "waiting_human",
       "to": "executor",
-      "situations": [
-        "plan_allowed"
-      ],
+      "situations": ["plan_allowed"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "waiting_human",
       "to": "planner",
-      "situations": [
-        "plan_allowed",
-        "not_recovered"
-      ],
+      "situations": ["plan_allowed", "not_recovered"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "planner",
       "to": "waiting_human",
-      "situations": [
-        "plan_held"
-      ],
+      "situations": ["plan_held"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "planner",
       "to": "escalate",
-      "situations": [
-        "plan_refused"
-      ],
+      "situations": ["plan_refused"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "executor",
       "to": "verifier",
-      "situations": [
-        "acted"
-      ],
+      "situations": ["acted"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "verifier",
       "to": "waiting_human",
-      "situations": [
-        "verifying"
-      ],
+      "situations": ["verifying"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "verifier",
       "to": "planner",
-      "situations": [
-        "not_recovered"
-      ],
+      "situations": ["not_recovered"],
       "default": true,
       "direction": "backward"
     },
     {
       "from": "verifier",
       "to": "escalate",
-      "situations": [
-        "not_recovered"
-      ],
+      "situations": ["not_recovered"],
       "default": false,
       "direction": "end"
     },
     {
       "from": "waiting_human",
       "to": "escalate",
-      "situations": [
-        "not_recovered"
-      ],
+      "situations": ["not_recovered"],
       "default": false,
       "direction": "end"
     },
     {
       "from": "verifier",
       "to": "learner",
-      "situations": [
-        "recovered"
-      ],
+      "situations": ["recovered"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "waiting_human",
       "to": "learner",
-      "situations": [
-        "recovered"
-      ],
+      "situations": ["recovered"],
       "default": true,
       "direction": "forward"
     },
     {
       "from": "learner",
       "to": "done",
-      "situations": [
-        "learned"
-      ],
+      "situations": ["learned"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "start",
       "to": "done",
-      "situations": [
-        "escalated"
-      ],
+      "situations": ["escalated"],
       "default": true,
       "direction": "end"
     },
     {
       "from": "start",
       "to": "stop",
-      "situations": [
-        "taken_over"
-      ],
+      "situations": ["taken_over"],
       "default": true,
       "direction": "end"
     }
@@ -393,7 +323,7 @@
       "reason": "triage is allowed after new",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.522057+00:00",
+      "at": "2026-12-05 02:44:47.631947+00:00",
       "did": [
         {
           "step_no": 2,
@@ -401,9 +331,7 @@
           "tool": "evaluate_slo",
           "arguments": {},
           "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
-          "refs": [
-            "snapshot:12"
-          ],
+          "refs": ["snapshot:12"],
           "guardrails": [
             {
               "layer": "tool",
@@ -419,7 +347,7 @@
             }
           ],
           "model": null,
-          "duration_ms": 49,
+          "duration_ms": 52,
           "tokens_in": 0,
           "tokens_out": 0
         }
@@ -438,7 +366,7 @@
       "reason": "executor is not an allowed move after users_hurt (allowed: investigator); used investigator",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.571535+00:00",
+      "at": "2026-12-05 02:44:47.684534+00:00",
       "did": [
         {
           "step_no": 4,
@@ -446,14 +374,7 @@
           "tool": "query_metrics",
           "arguments": {},
           "result": "6 metric samples",
-          "refs": [
-            "MET-D1",
-            "MET-D2",
-            "MET-D3",
-            "MET-D4",
-            "MET-D5",
-            "MET-D6"
-          ],
+          "refs": ["MET-D1", "MET-D2", "MET-D3", "MET-D4", "MET-D5", "MET-D6"],
           "guardrails": [
             {
               "layer": "tool",
@@ -479,9 +400,7 @@
           "tool": "query_logs",
           "arguments": {},
           "result": "1 log lines",
-          "refs": [
-            "LOG-D1"
-          ],
+          "refs": ["LOG-D1"],
           "guardrails": [
             {
               "layer": "tool",
@@ -507,10 +426,7 @@
           "tool": "get_trace",
           "arguments": {},
           "result": "2 error spans",
-          "refs": [
-            "SPN-D1",
-            "SPN-D2"
-          ],
+          "refs": ["SPN-D1", "SPN-D2"],
           "guardrails": [
             {
               "layer": "tool",
@@ -536,9 +452,7 @@
           "tool": "list_changes",
           "arguments": {},
           "result": "1 changes in the lookback",
-          "refs": [
-            "CFG-019"
-          ],
+          "refs": ["CFG-019"],
           "guardrails": [
             {
               "layer": "tool",
@@ -586,21 +500,15 @@
       "reason": "attribution is allowed after investigated",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.571930+00:00",
+      "at": "2026-12-05 02:44:47.684978+00:00",
       "did": [
         {
           "step_no": 10,
           "node": "run_tool",
           "tool": "propose_attribution",
           "arguments": {},
-          "result": "ATTRIBUTED: VirtualService/payments-to-ledger",
-          "refs": [
-            "MET-D5",
-            "MET-D2",
-            "SPN-D1",
-            "LOG-D1",
-            "CFG-019"
-          ],
+          "result": "cause: VirtualService/payments-to-ledger (retries.attempts 0 \u2192 2)",
+          "refs": ["MET-D5", "MET-D2", "SPN-D1", "LOG-D1", "CFG-019"],
           "guardrails": [
             {
               "layer": "tool",
@@ -616,7 +524,7 @@
             }
           ],
           "model": "rules",
-          "duration_ms": 4,
+          "duration_ms": 5,
           "tokens_in": 0,
           "tokens_out": 0
         }
@@ -635,7 +543,7 @@
       "reason": "impact is allowed after cause_found",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.576453+00:00",
+      "at": "2026-12-05 02:44:47.690590+00:00",
       "did": [
         {
           "step_no": 12,
@@ -643,9 +551,7 @@
           "tool": "evaluate_slo",
           "arguments": {},
           "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
-          "refs": [
-            "snapshot:13"
-          ],
+          "refs": ["snapshot:13"],
           "guardrails": [
             {
               "layer": "tool",
@@ -661,7 +567,7 @@
             }
           ],
           "model": null,
-          "duration_ms": 47,
+          "duration_ms": 49,
           "tokens_in": 0,
           "tokens_out": 0
         },
@@ -670,7 +576,7 @@
           "node": "severity",
           "tool": null,
           "arguments": {},
-          "result": "impact assessed; severity from measured impact",
+          "result": "SEV-1: 1,200 of 30,000 user requests failed (4.0%)",
           "refs": [],
           "guardrails": [],
           "model": null,
@@ -693,7 +599,7 @@
       "reason": "planner is allowed after impact_known",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.646422+00:00",
+      "at": "2026-12-05 02:44:47.763933+00:00",
       "did": [
         {
           "step_no": 15,
@@ -770,10 +676,8 @@
               "missing": []
             }
           },
-          "result": "PLAN-0001 approved; circuit_break_route -> allow",
-          "refs": [
-            "PLAN-0001"
-          ],
+          "result": "PLAN-0001: circuit break route on VirtualService/payments-to-ledger \u2192 allow",
+          "refs": ["PLAN-0001"],
           "guardrails": [
             {
               "layer": "tool",
@@ -808,7 +712,7 @@
       "reason": "executor is allowed after plan_allowed",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.647474+00:00",
+      "at": "2026-12-05 02:44:47.765062+00:00",
       "did": [
         {
           "step_no": 18,
@@ -838,7 +742,7 @@
       "reason": "verifier is allowed after acted",
       "direction": "forward",
       "backward": false,
-      "at": "2026-12-05 01:00:52.647602+00:00",
+      "at": "2026-12-05 02:44:47.765187+00:00",
       "did": [
         {
           "step_no": 20,
@@ -846,9 +750,7 @@
           "tool": "evaluate_slo",
           "arguments": {},
           "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
-          "refs": [
-            "snapshot:14"
-          ],
+          "refs": ["snapshot:14"],
           "guardrails": [
             {
               "layer": "tool",
@@ -864,7 +766,7 @@
             }
           ],
           "model": null,
-          "duration_ms": 49,
+          "duration_ms": 50,
           "tokens_in": 0,
           "tokens_out": 0
         },
@@ -896,7 +798,7 @@
       "reason": "waiting_human is allowed after verifying",
       "direction": "end",
       "backward": false,
-      "at": "2026-12-05 01:00:52.697625+00:00",
+      "at": "2026-12-05 02:44:47.815921+00:00",
       "did": [],
       "by": "agent",
       "synthetic": false
@@ -941,7 +843,7 @@
       "situation": "plan_held",
       "suggested": null,
       "allowed": true,
-      "reason": "the plan waits for a named human",
+      "reason": "the plan waits for a named human: PLAN-0002: shed load on service/payments-api \u2192 hold (needs a named human): autonomy L2: a human must approve before execution; needs approval by a named human for this exact action and arguments hash",
       "direction": "end",
       "backward": false,
       "at": "2026-12-02T20:15:00+00:00",
@@ -960,7 +862,7 @@
       "reason": "waiting_human is allowed after plan_held",
       "direction": "end",
       "backward": false,
-      "at": "2026-12-05 01:00:59.406386+00:00",
+      "at": "2026-12-05 02:44:54.685347+00:00",
       "did": [],
       "by": "agent",
       "synthetic": false
@@ -973,8 +875,8 @@
       "end_status": "EXECUTING",
       "runtime": "sequential",
       "autonomy_level": "L2",
-      "started_at": "2026-12-05 01:00:52.521974+00:00",
-      "ended_at": "2026-12-05 01:00:52.697650+00:00",
+      "started_at": "2026-12-05 02:44:47.631864+00:00",
+      "ended_at": "2026-12-05 02:44:47.815945+00:00",
       "stop_reason": "the fix runs; the verifier loop checks recovery over the hold period",
       "steps": 15,
       "tool_calls": 9
@@ -985,8 +887,8 @@
       "end_status": "AWAITING_APPROVAL",
       "runtime": "sequential",
       "autonomy_level": "L2",
-      "started_at": "2026-12-05 01:00:59.406294+00:00",
-      "ended_at": "2026-12-05 01:00:59.406408+00:00",
+      "started_at": "2026-12-05 02:44:54.685255+00:00",
+      "ended_at": "2026-12-05 02:44:54.685380+00:00",
       "stop_reason": "the plan waits for a named human to approve the exact action",
       "steps": 1,
       "tool_calls": 0

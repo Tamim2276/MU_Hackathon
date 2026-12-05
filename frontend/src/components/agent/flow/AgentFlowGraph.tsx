@@ -29,7 +29,9 @@ import {
   flowView,
   handles,
   headline,
+  nodeOutputs,
   position,
+  stepOutput,
 } from "./layout";
 import { NodePanel } from "./NodePanel";
 
@@ -49,6 +51,7 @@ export function toReactFlow(
   live: boolean,
 ): { nodes: FlowRFNode[]; edges: Edge[]; view: ReturnType<typeof flowView> } {
   const view = flowView(graph, upto);
+  const outputs = nodeOutputs(view.shown);
   const nodes: FlowRFNode[] = graph.nodes.map((n) => ({
     id: n.id,
     type: "flow",
@@ -57,6 +60,7 @@ export function toReactFlow(
     data: {
       node: n,
       state: view.nodes[n.id],
+      output: outputs[n.id],
       selected: selected === n.id,
       live,
     },
@@ -358,6 +362,48 @@ export function AgentFlowGraph({ incidentId }: { incidentId: string | null }) {
         )}
       </div>
       <Legend />
+      {built.view.shown.length > 0 && (
+        <section
+          aria-label="Every step's output"
+          className="flex flex-col gap-1"
+        >
+          <h3 className="text-sm font-semibold text-slate-900">
+            Every step and what it produced
+          </h3>
+          <ol className="flex flex-col divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+            {built.view.shown.map((p) => {
+              const label = g.nodes.find((n) => n.id === p.to)?.label ?? p.to;
+              return (
+                <li
+                  key={p.step}
+                  className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-3"
+                >
+                  <span className="w-44 shrink-0 font-medium text-slate-900">
+                    {p.step}. {label}
+                    <span className="ml-1 text-xs font-normal text-slate-500">
+                      (
+                      {p.by === "agent"
+                        ? "agent"
+                        : p.by === "human"
+                          ? "person"
+                          : "worker"}
+                      {p.backward ? ", went back" : ""})
+                    </span>
+                  </span>
+                  <span className="text-slate-800">
+                    {stepOutput(p)}
+                    {!p.allowed && p.suggested && (
+                      <span className="ml-1 text-xs text-red-700">
+                        (AI suggested {p.suggested}; refused by code)
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
     </section>
   );
 }

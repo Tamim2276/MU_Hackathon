@@ -149,3 +149,55 @@ def test_a_human_approval_between_runs_is_an_amber_move_and_the_agent_finishes_f
         ("learner", "done", "agent"),
     ]
     assert "demo-sre_oncall (sre_oncall) approved the plan" in path[2]["reason"]
+
+
+def test_outputs_name_the_exact_settings_and_why_a_plan_waits() -> None:
+    att = {
+        "decision": "ATTRIBUTED", "object_kind": "DestinationRule", "object_name": "ledger-service",
+        "changes": [{"field": "trafficPolicy.connectionPool.tcp.maxConnections", "previous": "200",
+                     "current": "20"}],
+    }  # fmt: skip
+    assert flow.describe_attribution(att) == "cause: DestinationRule/ledger-service (maxConnections 200 → 20)"
+    assert flow.short_field("http[0].retries.attempts") == "retries.attempts"
+    declined = flow.describe_attribution({"decision": "DECLINED", "reason": "expected signal absent"})
+    assert declined == "no cause named: expected signal absent"
+    plan = flow.describe_plan("PLAN-1", "awaiting_approval", "set_field", "DestinationRule/ledger-service",
+                              "hold", ["autonomy L1: a human must approve before execution"])  # fmt: skip
+    assert plan.startswith("PLAN-1: set field on DestinationRule/ledger-service → hold (needs a named human)")
+    assert "a human must approve" in plan
+
+
+def test_every_step_of_a_full_run_carries_an_output() -> None:
+    """Agent steps carry their tool results; worker steps carry what was produced (cause, plan)."""
+    c, inc = _detected()
+    SequentialRuntime(c.get("agent_core")).run(inc)
+    path = _graph(c, inc)["path"]
+    attribution = next(p for p in path if p["to"] == "attribution")
+    assert any(d["result"].startswith("cause: ") and "→" in d["result"] for d in attribution["did"])
+    planner = next(p for p in path if p["to"] == "planner")
+    assert any("needs a named human" in d["result"] for d in planner["did"])
+    for p in path:
+        if p["by"] == "agent" and p["to"] not in ("waiting_human", "escalate", "done", "stop"):
+            assert p["did"], f"step {p['step']} ({p['to']}) has no output"
+
+
+def test_the_re_plan_step_names_the_new_plan_and_why_it_waits() -> None:
+    from chabagan.entrypoints.worker.loops.tail import extend_tails
+
+    c, inc = _detected("D")
+    client = TestClient(create_app(container=c))
+    client.put("/agent/autonomy", json={"default": "L3", "reason": "runbook"}, headers=PLATFORM)
+    SequentialRuntime(c.get("agent_core")).run(inc)
+    run_id = c.get("incident_service").get(inc)["run_id"]
+    for _ in range(40):
+        c.get("dispatcher").run_once(worker_id="test", topics=None)
+        c.get("replay").tick(run_id)
+        extend_tails(c)
+        c.get("verifier").run_once()
+        if c.get("incident_service").get(inc)["status"] not in ("EXECUTING", "VERIFYING"):
+            break
+    new_plan = c.get("plan_service").for_incident(inc)[-1]
+    wait = [p for p in _graph(c, inc)["path"] if p["by"] == "worker" and p["to"] == "waiting_human"][-1]
+    assert new_plan.id in wait["reason"] and "needs a named human" in wait["reason"]
+    attribution = next(p for p in _graph(c, inc)["path"] if p["to"] == "attribution")
+    assert any("→" in d["result"] for d in attribution["did"])  # the exact setting and its values

@@ -150,7 +150,7 @@ class AgentCore:
         if self.d.impacts.latest(ctx.incident_id) is None:
             self.d.assess_impact.run(ctx.incident_id)
         ctx.facts["impact_known"] = True
-        self._step(ctx, "impact", "severity", "impact assessed; severity from measured impact")
+        self._step(ctx, "impact", "severity", _impact_line(self.d.impacts.latest(ctx.incident_id) or {}))
 
     def _planner(self, ctx: RunContext) -> None:
         att = self.d.attributions.latest(ctx.incident_id) or {}
@@ -316,6 +316,18 @@ class AgentCore:
             "guardrails": [g.as_dict() for g in guardrails], "model": None,
             "fallback_from": None, "duration_ms": 0, "tokens_in": 0, "tokens_out": 0, "at": str(self.d.now()),
         })  # fmt: skip
+
+
+def _impact_line(record: dict[str, Any]) -> str:
+    """Severity and how many user requests failed, in one line."""
+    sev = record.get("severity") or {}
+    imp = record.get("impact") or {}
+    level = sev.get("level") if isinstance(sev, dict) else None
+    total, bad = imp.get("user_visible_requests"), imp.get("user_visible_errors")
+    if isinstance(total, int) and isinstance(bad, int) and total:
+        line = f"{bad:,} of {total:,} user requests failed ({bad / total:.1%})"
+        return f"{level}: {line}" if level else line
+    return f"{level}: {sev.get('reason', '')}".strip(": ") if level else "impact assessed"
 
 
 def rules_plan(ctx: RunContext, attribution: dict[str, Any]) -> str:
