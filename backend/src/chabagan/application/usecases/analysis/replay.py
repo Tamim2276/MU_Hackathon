@@ -22,7 +22,7 @@ from chabagan.domain.telemetry.run import TICK, FixtureBundle, Run, world_seed
 
 
 class FixtureSource(Protocol):
-    def load(self, scenario: str, reading: str) -> FixtureBundle: ...
+    def load(self, scenario: str, reading: str, dataset: str = "bundled") -> FixtureBundle: ...
 
 
 class WorldSeeder(Protocol):
@@ -37,6 +37,7 @@ class StartRun:
     reading: str = "corrected"
     speed: float = 10.0
     actor: str = "system"
+    dataset: str = "bundled"  # where the fixture comes from (contract C2): bundled, seed-<n>, upload-<id>
 
 
 def tail_profile(bundle: FixtureBundle) -> dict[str, Any]:
@@ -105,7 +106,7 @@ class ReplayScenario:
     def start(self, cmd: StartRun) -> Run:
         if cmd.speed <= 0:
             raise ValueError("speed must be > 0")
-        bundle = self.fixtures.load(cmd.scenario, cmd.reading)
+        bundle = self.fixtures.load(cmd.scenario, cmd.reading, cmd.dataset)
         run_id = self.runs.next_id()
         advanced = bundle.kind in ("advanced", "variant")
         run = Run(
@@ -123,7 +124,7 @@ class ReplayScenario:
             speed=cmd.speed,
             created_by=cmd.actor,
             created_at=self.clock.now(),
-            notes={"title": bundle.title, "gaps": bundle.gaps, "notes": bundle.notes},
+            notes={"title": bundle.title, "gaps": bundle.gaps, "notes": bundle.notes, "dataset": cmd.dataset},
         )
         self.runs.add(run, bundle.context, ctx.emergency_pattern(bundle.context))
         report = self.ingest(run_id, bundle)

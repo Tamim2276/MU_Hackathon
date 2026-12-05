@@ -6,6 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 
+from chabagan.adapters.telemetry.fixture.datasets import DatasetError
 from chabagan.domain.shared.errors import NotFound
 from chabagan.entrypoints.api.schemas.analysis_common import ContainerDep, fail, jsonable
 
@@ -13,8 +14,15 @@ router = APIRouter(tags=["scenarios"])
 
 
 @router.get("/scenarios")
-def list_scenarios(c: ContainerDep) -> list[dict[str, Any]]:
-    return [jsonable(e) for e in c.get("fixtures").entries()]
+def list_scenarios(
+    c: ContainerDep, dataset: Annotated[str, Query(max_length=64)] = "bundled"
+) -> list[dict[str, Any]]:
+    """What can be replayed from one dataset (contract C2; default `bundled`), each entry tagged with it."""
+    try:
+        entries = c.get("datasets").entries(dataset)
+    except DatasetError:
+        fail(NotFound("dataset", dataset))
+    return [{"dataset": dataset, **jsonable(e)} for e in entries]
 
 
 @router.get("/services")

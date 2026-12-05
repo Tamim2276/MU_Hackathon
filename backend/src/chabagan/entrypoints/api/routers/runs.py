@@ -22,6 +22,7 @@ def run_view(run: Any, store: Any) -> dict[str, Any]:
     body["visible_requests"] = store.count_requests(run.id, until=run.clock_at)
     body["counts"] = run.notes.get("counts", {})
     body["gaps"] = run.notes.get("gaps", [])
+    body["dataset"] = run.notes.get("dataset", "bundled")
     return body
 
 
@@ -30,8 +31,12 @@ def start_run(
     req: RunRequest, c: ContainerDep, x_actor: Annotated[str | None, Header()] = None
 ) -> dict[str, Any]:
     try:
-        run = c.get("replay").start(StartRun(req.scenario, req.reading, req.speed, x_actor or "anonymous"))
+        run = c.get("replay").start(
+            StartRun(req.scenario, req.reading, req.speed, x_actor or "anonymous", req.dataset)
+        )
     except FixtureError as exc:
+        if "unknown dataset" in str(exc):
+            fail(NotFound("dataset", req.dataset))
         if "unknown scenario" in str(exc):
             fail(NotFound("scenario", f"{req.scenario}/{req.reading}"))
         fail(ValidationFailed("scenario", str(exc)))

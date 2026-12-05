@@ -1,0 +1,4290 @@
+{
+  "at": "2026-12-05T01:10:41Z",
+  "commit": "806e9e8e4617451a944f42ee35527bfcfbb7974e",
+  "dirty": true,
+  "python": "3.13.6",
+  "seeds": [
+    7,
+    42
+  ],
+  "renamed": {
+    "from": "seed-7",
+    "identifiers": 168,
+    "examples": {
+      "0be7f11": "8f7d38f",
+      "11aa0c3": "c25e69d",
+      "3c9a0de": "a08ee45",
+      "5be0a19": "83a9ccb",
+      "5d8e1aa": "29a072d",
+      "77c2d10": "a3c6340",
+      "7c21e0b": "13051a1",
+      "7f0d2c4": "d503552",
+      "8d1e5b2": "22943ee",
+      "8d1e5b3": "13653ec",
+      "9a0b3c1": "f8a98ad",
+      "CFG-009": "CFG-RN5778E"
+    }
+  },
+  "sets": {
+    "committed": {
+      "organiser_checks": {
+        "check_fixtures": "OK",
+        "check_cases": "OK"
+      },
+      "scenarios": 35,
+      "incidents": 35,
+      "differences_from_committed": [],
+      "cases_part1_attribution": [],
+      "labels": {
+        "rows": 16,
+        "matching": 15,
+        "disagreeing": [
+          "B/part1: severity: expected SEV-2, got SEV-1"
+        ]
+      },
+      "fingerprint": {
+        "A/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/part1": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "A/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/corrected": {
+          "incident": true,
+          "kinds": [
+            "canary"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/corrected": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "I/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d41c9e0",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "J/advanced": {
+          "incident": true,
+          "kinds": [
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "K/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "FeatureFlag/ledger.strict-idempotency",
+          "changes": [
+            {
+              "field": "state",
+              "previous": "off",
+              "current": "on"
+            }
+          ],
+          "mechanism": "upstream_flag_or_config",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": null,
+            "author": "ops-console"
+          }
+        },
+        "L/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "dependency",
+          "cause": "Dependency/ledger-service postgresql database pool",
+          "changes": [
+            {
+              "field": "saturation",
+              "previous": null,
+              "current": "saturated"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "NONE",
+          "change": null
+        },
+        "M/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "aa31b77",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "N/advanced": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "O/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c9e10a2",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "P/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UO",
+          "change": null
+        },
+        "Q/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e7c0a11",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "latency-queueing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "stats-missing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e2b4f61",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "http2/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http2MaxRequests",
+              "previous": "1000",
+              "current": "50"
+            }
+          ],
+          "mechanism": "h2_active_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "7f0d2c4",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "ambient-waypoint/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "400",
+              "current": "40"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "3c9a0de",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "outlier-partial/variant": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "outlier-full/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.outlierDetection.maxEjectionPercent",
+              "previous": "50",
+              "current": "100"
+            }
+          ],
+          "mechanism": "outlier_ejection_widened",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "8d1e5b3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "gitops-revert-conflict/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "NEEDS_REVIEW",
+          "cause_kind": "change",
+          "cause": null,
+          "changes": [],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "gitops-sync-window/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "gitops-flux-slow/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "authorship-ambiguity/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": null,
+            "author": "nadia.islam@kolapata.example"
+          }
+        }
+      },
+      "walk": [
+        {
+          "scenario": "A",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "A",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0077,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "part1",
+          "incident": "INC-0002",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "final_status": "VERIFYING",
+          "early_close": 409,
+          "outcome": "not verified"
+        },
+        {
+          "scenario": "C",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "C",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "G",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "G",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "H",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        },
+        {
+          "scenario": "H",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        }
+      ]
+    },
+    "seed-7": {
+      "organiser_checks": {
+        "check_fixtures": "OK",
+        "check_cases": "OK"
+      },
+      "scenarios": 35,
+      "incidents": 35,
+      "differences_from_committed": [],
+      "cases_part1_attribution": [],
+      "labels": {
+        "rows": 16,
+        "matching": 15,
+        "disagreeing": [
+          "B/part1: severity: expected SEV-2, got SEV-1"
+        ]
+      },
+      "fingerprint": {
+        "A/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/part1": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "A/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/corrected": {
+          "incident": true,
+          "kinds": [
+            "canary"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/corrected": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "I/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d41c9e0",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "J/advanced": {
+          "incident": true,
+          "kinds": [
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "K/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "FeatureFlag/ledger.strict-idempotency",
+          "changes": [
+            {
+              "field": "state",
+              "previous": "off",
+              "current": "on"
+            }
+          ],
+          "mechanism": "upstream_flag_or_config",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": null,
+            "author": "ops-console"
+          }
+        },
+        "L/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "dependency",
+          "cause": "Dependency/ledger-service postgresql database pool",
+          "changes": [
+            {
+              "field": "saturation",
+              "previous": null,
+              "current": "saturated"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "NONE",
+          "change": null
+        },
+        "M/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "aa31b77",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "N/advanced": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "O/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c9e10a2",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "P/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UO",
+          "change": null
+        },
+        "Q/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e7c0a11",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "latency-queueing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "stats-missing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e2b4f61",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "http2/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http2MaxRequests",
+              "previous": "1000",
+              "current": "50"
+            }
+          ],
+          "mechanism": "h2_active_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "7f0d2c4",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "ambient-waypoint/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "400",
+              "current": "40"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "3c9a0de",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "outlier-partial/variant": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "outlier-full/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.outlierDetection.maxEjectionPercent",
+              "previous": "50",
+              "current": "100"
+            }
+          ],
+          "mechanism": "outlier_ejection_widened",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "8d1e5b3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "gitops-revert-conflict/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "NEEDS_REVIEW",
+          "cause_kind": "change",
+          "cause": null,
+          "changes": [],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "gitops-sync-window/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "gitops-flux-slow/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "authorship-ambiguity/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": null,
+            "author": "nadia.islam@kolapata.example"
+          }
+        }
+      },
+      "walk": [
+        {
+          "scenario": "A",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "A",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0077,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "part1",
+          "incident": "INC-0002",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "final_status": "VERIFYING",
+          "early_close": 409,
+          "outcome": "not verified"
+        },
+        {
+          "scenario": "C",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "C",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "G",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "G",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "H",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        },
+        {
+          "scenario": "H",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        }
+      ]
+    },
+    "seed-42": {
+      "organiser_checks": {
+        "check_fixtures": "OK",
+        "check_cases": "OK"
+      },
+      "scenarios": 35,
+      "incidents": 35,
+      "differences_from_committed": [],
+      "cases_part1_attribution": [],
+      "labels": {
+        "rows": 16,
+        "matching": 15,
+        "disagreeing": [
+          "B/part1: severity: expected SEV-2, got SEV-1"
+        ]
+      },
+      "fingerprint": {
+        "A/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/part1": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "A/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "B/corrected": {
+          "incident": true,
+          "kinds": [
+            "canary"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "c0ffe42",
+            "author": "ci-bot@kolapata.example"
+          }
+        },
+        "C/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "e19b7d3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "D/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "5d8e1aa",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "E/corrected": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "G/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "H/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "b7a6c90",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "I/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d41c9e0",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "J/advanced": {
+          "incident": true,
+          "kinds": [
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "K/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "FeatureFlag/ledger.strict-idempotency",
+          "changes": [
+            {
+              "field": "state",
+              "previous": "off",
+              "current": "on"
+            }
+          ],
+          "mechanism": "upstream_flag_or_config",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": null,
+            "author": "ops-console"
+          }
+        },
+        "L/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "dependency",
+          "cause": "Dependency/ledger-service postgresql database pool",
+          "changes": [
+            {
+              "field": "saturation",
+              "previous": null,
+              "current": "saturated"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "NONE",
+          "change": null
+        },
+        "M/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "aa31b77",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "N/advanced": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "O/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c9e10a2",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "P/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UO",
+          "change": null
+        },
+        "Q/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e7c0a11",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "latency-queueing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "stats-missing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "e2b4f61",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "http2/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http2MaxRequests",
+              "previous": "1000",
+              "current": "50"
+            }
+          ],
+          "mechanism": "h2_active_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "7f0d2c4",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "ambient-waypoint/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "400",
+              "current": "40"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "3c9a0de",
+            "author": "rakib.hasan@kolapata.example"
+          }
+        },
+        "outlier-partial/variant": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "outlier-full/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.outlierDetection.maxEjectionPercent",
+              "previous": "50",
+              "current": "100"
+            }
+          ],
+          "mechanism": "outlier_ejection_widened",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "8d1e5b3",
+            "author": "nadia.islam@kolapata.example"
+          }
+        },
+        "gitops-revert-conflict/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "NEEDS_REVIEW",
+          "cause_kind": "change",
+          "cause": null,
+          "changes": [],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "f3e8d21",
+            "author": "tanvir.ahmed@kolapata.example"
+          }
+        },
+        "gitops-sync-window/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "gitops-flux-slow/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a41f9c2",
+            "author": "farhana.akter@kolapata.example"
+          }
+        },
+        "authorship-ambiguity/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": null,
+            "author": "nadia.islam@kolapata.example"
+          }
+        }
+      },
+      "walk": [
+        {
+          "scenario": "A",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "A",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0077,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "part1",
+          "incident": "INC-0002",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "final_status": "VERIFYING",
+          "early_close": 409,
+          "outcome": "not verified"
+        },
+        {
+          "scenario": "C",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "C",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-7d9f8c6b5-x4k2p",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "action": "quarantine_pod Pod/payments-api-7d9f8c6b5-x4k2p",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "G",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "G",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "H",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        },
+        {
+          "scenario": "H",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        }
+      ]
+    },
+    "seed-7-renamed": {
+      "organiser_checks": {
+        "check_fixtures": "expected miss: A: CFG-014 a41f9c2 200 -> 20 present",
+        "check_cases": "OK"
+      },
+      "scenarios": 35,
+      "incidents": 35,
+      "differences_from_committed": [],
+      "cases_part1_attribution": [],
+      "labels": {
+        "rows": 16,
+        "matching": 15,
+        "disagreeing": [
+          "B/part1: severity: expected SEV-2, got SEV-1"
+        ]
+      },
+      "fingerprint": {
+        "A/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "B/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "62bf070",
+            "author": "user-968234@renamed.example"
+          }
+        },
+        "C/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "3a18e8c",
+            "author": "user-ed0f9d@renamed.example"
+          }
+        },
+        "D/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "29a072d",
+            "author": "user-9210ed@renamed.example"
+          }
+        },
+        "E/part1": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-79bcbd2eb-f662c",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c89ec3f",
+            "author": "user-3cbb64@renamed.example"
+          }
+        },
+        "G/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "H/part1": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "a07e0ec",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "A/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "B/corrected": {
+          "incident": true,
+          "kinds": [
+            "canary"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service-canary",
+          "changes": [
+            {
+              "field": "subsets[canary].labels.version",
+              "previous": "v41",
+              "current": "v42"
+            }
+          ],
+          "mechanism": "canary_version_changed",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": "62bf070",
+            "author": "user-968234@renamed.example"
+          }
+        },
+        "C/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "changes": [
+            {
+              "field": "token_bucket.tokens_per_fill",
+              "previous": "150",
+              "current": "70"
+            }
+          ],
+          "mechanism": "limiter_tightened",
+          "failure_mode": "RL",
+          "change": {
+            "sha": "3a18e8c",
+            "author": "user-ed0f9d@renamed.example"
+          }
+        },
+        "D/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "VirtualService/payments-to-ledger",
+          "changes": [
+            {
+              "field": "http[].retries.attempts",
+              "previous": "0",
+              "current": "2"
+            }
+          ],
+          "mechanism": "retries_raised",
+          "failure_mode": "URX",
+          "change": {
+            "sha": "29a072d",
+            "author": "user-9210ed@renamed.example"
+          }
+        },
+        "E/corrected": {
+          "incident": true,
+          "kinds": [
+            "pod_health"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "pod",
+          "cause": "Pod/payments-api-79bcbd2eb-f662c",
+          "changes": [
+            {
+              "field": "status.ready",
+              "previous": "true",
+              "current": "false"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "UC",
+          "change": null
+        },
+        "F/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c89ec3f",
+            "author": "user-3cbb64@renamed.example"
+          }
+        },
+        "G/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "H/corrected": {
+          "incident": true,
+          "kinds": [
+            "burn"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "0",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "a07e0ec",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "I/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "fd0e6d5",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "J/advanced": {
+          "incident": true,
+          "kinds": [
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "K/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "FeatureFlag/ledger.strict-idempotency",
+          "changes": [
+            {
+              "field": "state",
+              "previous": "off",
+              "current": "on"
+            }
+          ],
+          "mechanism": "upstream_flag_or_config",
+          "failure_mode": "NONE",
+          "change": {
+            "sha": null,
+            "author": "ops-console"
+          }
+        },
+        "L/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "dependency",
+          "cause": "Dependency/ledger-service postgresql database pool",
+          "changes": [
+            {
+              "field": "saturation",
+              "previous": null,
+              "current": "saturated"
+            }
+          ],
+          "mechanism": null,
+          "failure_mode": "NONE",
+          "change": null
+        },
+        "M/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "7fc538a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "N/advanced": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "O/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "592c4b6",
+            "author": "user-3cbb64@renamed.example"
+          }
+        },
+        "P/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UO",
+          "change": null
+        },
+        "Q/advanced": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "2c3e5cc",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "latency-queueing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            },
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered, pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "stats-missing/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+              "previous": "1024",
+              "current": "10"
+            }
+          ],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "8fa0e3b",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "http2/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.http.http2MaxRequests",
+              "previous": "1000",
+              "current": "50"
+            }
+          ],
+          "mechanism": "h2_active_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d503552",
+            "author": "user-ed0f9d@renamed.example"
+          }
+        },
+        "ambient-waypoint/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "400",
+              "current": "40"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "a08ee45",
+            "author": "user-9210ed@renamed.example"
+          }
+        },
+        "outlier-partial/variant": {
+          "incident": true,
+          "kinds": [
+            "latency",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "UNATTRIBUTED",
+          "cause_kind": "none",
+          "cause": null,
+          "changes": [],
+          "mechanism": null,
+          "failure_mode": "UNKNOWN",
+          "change": null
+        },
+        "outlier-full/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.outlierDetection.maxEjectionPercent",
+              "previous": "50",
+              "current": "100"
+            }
+          ],
+          "mechanism": "outlier_ejection_widened",
+          "failure_mode": "UH",
+          "change": {
+            "sha": "13653ec",
+            "author": "user-ed0f9d@renamed.example"
+          }
+        },
+        "gitops-revert-conflict/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "NEEDS_REVIEW",
+          "cause_kind": "change",
+          "cause": null,
+          "changes": [],
+          "mechanism": "pending_limit_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "c89ec3f",
+            "author": "user-3cbb64@renamed.example"
+          }
+        },
+        "gitops-sync-window/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "gitops-flux-slow/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": "d29343a",
+            "author": "user-afa640@renamed.example"
+          }
+        },
+        "authorship-ambiguity/variant": {
+          "incident": true,
+          "kinds": [
+            "burn",
+            "merchant",
+            "no_data"
+          ],
+          "decision": "ATTRIBUTED",
+          "cause_kind": "change",
+          "cause": "DestinationRule/ledger-service",
+          "changes": [
+            {
+              "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+              "previous": "200",
+              "current": "20"
+            }
+          ],
+          "mechanism": "pool_connections_lowered",
+          "failure_mode": "UO",
+          "change": {
+            "sha": null,
+            "author": "user-ed0f9d@renamed.example"
+          }
+        }
+      },
+      "walk": [
+        {
+          "scenario": "A",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "A",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0077,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "B",
+          "reading": "part1",
+          "incident": "INC-0002",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service-canary",
+          "plan_mechanism": "canary_failing",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "action": "quarantine_subset DestinationRule/ledger-service-canary",
+          "final_status": "VERIFYING",
+          "early_close": 409,
+          "outcome": "not verified"
+        },
+        {
+          "scenario": "C",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "C",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "EnvoyFilter/gateway-local-ratelimit",
+          "plan_mechanism": "limiter_tightened",
+          "plan": "awaiting_approval",
+          "first_action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "action": "set_field EnvoyFilter/gateway-local-ratelimit",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0517,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "D",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "VirtualService/payments-to-ledger",
+          "plan_mechanism": "retries_amplified",
+          "plan": "awaiting_approval",
+          "first_action": "circuit_break_route VirtualService/payments-to-ledger",
+          "action": "set_field VirtualService/payments-to-ledger",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.4742,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-79bcbd2eb-f662c",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-79bcbd2eb-f662c",
+          "action": "quarantine_pod Pod/payments-api-79bcbd2eb-f662c",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "E",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-2",
+          "decision": "ATTRIBUTED",
+          "cause": "Pod/payments-api-79bcbd2eb-f662c",
+          "plan_mechanism": "pod_crash_loop",
+          "plan": "awaiting_approval",
+          "first_action": "quarantine_pod Pod/payments-api-79bcbd2eb-f662c",
+          "action": "quarantine_pod Pod/payments-api-79bcbd2eb-f662c",
+          "verified_after_ticks": 2,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 0.0062,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "F",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "awaiting_approval",
+          "first_action": "set_field DestinationRule/ledger-service",
+          "action": "set_field DestinationRule/ledger-service",
+          "verified_after_ticks": 12,
+          "final_status": "RESOLVED",
+          "early_close": 409,
+          "budget_consumed_pct": 1.6547,
+          "outcome": "fixed, verified, closed"
+        },
+        {
+          "scenario": "G",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "G",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by self_heal_owner"
+        },
+        {
+          "scenario": "H",
+          "reading": "corrected",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        },
+        {
+          "scenario": "H",
+          "reading": "part1",
+          "incident": "INC-0001",
+          "service": "payments-api",
+          "severity": "SEV-1",
+          "decision": "ATTRIBUTED",
+          "cause": "DestinationRule/ledger-service",
+          "plan_mechanism": "pool_limit_lowered",
+          "plan": "refused",
+          "final_status": "ESCALATED",
+          "outcome": "plan refused by value_sanity"
+        }
+      ]
+    }
+  }
+}

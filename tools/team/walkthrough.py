@@ -50,9 +50,12 @@ def _client(c: Any) -> TestClient:
     return TestClient(app)
 
 
+FIXTURES = REPO / "fixtures"  # tools/fixtures_kit/seed_proof.py points this at a regenerated set
+
+
 def _container() -> Any:
     return build(
-        Settings(_env_file=None, database_url="memory://", config_dir=str(REPO / "config"), fixtures_dir=str(REPO / "fixtures"))
+        Settings(_env_file=None, database_url="memory://", config_dir=str(REPO / "config"), fixtures_dir=str(FIXTURES))
     )
 
 
