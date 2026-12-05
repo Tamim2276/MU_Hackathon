@@ -12,7 +12,7 @@ import {
 } from "@/api/agentGraph";
 
 export const COL_W = 290;
-export const ROW_H = 120;
+export const ROW_H = 170; // room for the output line and the arrow labels between boxes
 
 /** [column, row]: column 0 = find the cause, 1 = fix it, 2 = humans and endings. */
 export const GRID: Record<string, [number, number]> = {
@@ -55,6 +55,8 @@ export function handles(
   const [fc, fr] = GRID[from] ?? [2, 6];
   const [tc, tr] = GRID[to] ?? [2, 6];
   if (backward) return { sourceHandle: "l-s", targetHandle: "l-t" };
+  if (fc === tc && tr - fr > 1)
+    return { sourceHandle: "l-s", targetHandle: "l-t" }; // skips boxes: go round them
   if (fc === tc && tr > fr) return { sourceHandle: "b", targetHandle: "t" };
   if (fc === tc) return { sourceHandle: "l-s", targetHandle: "l-t" };
   if (tc > fc) return { sourceHandle: "r-s", targetHandle: "l-t" };

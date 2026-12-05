@@ -90,7 +90,8 @@ export function toReactFlow(
       target: t.to,
       ...handles(t.from, t.to, t.backward),
       animated: live && graph.running && t.last.step === view.shown.length,
-      label: `${t.backward ? "↩ " : ""}${t.steps.join(", ")}${words ? ` · ${words}` : ""}`,
+      label: `${t.backward ? "↩ " : ""}${t.steps.join(", ")}`, // short: the words are in the hover and the list
+      ariaLabel: words,
       labelStyle: { fontSize: 11, fontWeight: 600, fill: color },
       labelBgStyle: { fill: "#ffffff", fillOpacity: 0.9 },
       labelBgPadding: [4, 2],
@@ -105,7 +106,7 @@ export function toReactFlow(
       source: r.from,
       target: r.to,
       ...handles(r.from, r.to, false),
-      label: `✗ ${r.step} · AI suggested, code refused`,
+      label: `✗ ${r.step}`,
       labelStyle: { fontSize: 10, fontWeight: 600, fill: REFUSED_COLOR },
       labelBgStyle: { fill: "#fef2f2", fillOpacity: 0.95 },
       style: {
@@ -156,6 +157,7 @@ export function AgentFlowGraph({ incidentId }: { incidentId: string | null }) {
   const graph = useAgentGraph(incidentId);
   const runAgent = useRunAgent(incidentId);
   const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const [upto, setUpto] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [showAllowed, setShowAllowed] = useState(false); // beginners: only what happened
@@ -311,6 +313,8 @@ export function AgentFlowGraph({ incidentId }: { incidentId: string | null }) {
             edges={built.edges}
             nodeTypes={nodeTypes}
             onNodeClick={(_, n) => setSelected(n.id === selected ? null : n.id)}
+            onNodeMouseEnter={(_, n) => setHovered(n.id)}
+            onNodeMouseLeave={() => setHovered(null)}
             onPaneClick={() => setSelected(null)}
             nodesConnectable={false}
             elementsSelectable={false}
@@ -325,12 +329,15 @@ export function AgentFlowGraph({ incidentId }: { incidentId: string | null }) {
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
-        {selected ? (
+        {(hovered ?? selected) ? (
           <NodePanel
             graph={g}
-            nodeId={selected}
+            nodeId={(hovered ?? selected) as string}
             shown={built.view.shown}
-            onClose={() => setSelected(null)}
+            onClose={() => {
+              setSelected(null);
+              setHovered(null);
+            }}
           />
         ) : (
           <aside className="flex flex-col gap-2 rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">
@@ -346,7 +353,10 @@ export function AgentFlowGraph({ incidentId }: { incidentId: string | null }) {
               only moves in the rule table are allowed; a refused suggestion
               shows as a red dashed arrow.
             </p>
-            <p className="font-medium">Click any box to see what it did.</p>
+            <p className="font-medium">
+              Point at any box to see everything it produced; click to keep it
+              open.
+            </p>
             {g.runs.length > 0 && (
               <ul className="mt-1 text-xs text-slate-600">
                 {g.runs.map((r) => (
