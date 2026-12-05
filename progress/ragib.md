@@ -13,4 +13,6 @@
 | R9 | 3 | todo | — | |
 
 **Done:** 27 / 34 points (79%) · R6 in progress (Qwen2.5 left) · R9 with Yeaser
-**Last updated:** 02:38 BST
+**Final moment (Track 1, done):** agent flow graph - `GET /agent/graph` (map from ALLOWED_MOVES + the incident's path across agent runs, human approvals and the worker's verifier loop; forward / backward / refused moves) and `<AgentFlowGraph incidentId>` (React Flow, live while running, step-by-step replay, click a box for what it did) on the Agent page; branch `feat/agent-flow-graph`
+
+**Last updated:** 07:10 BST, Sat 5 Dec

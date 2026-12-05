@@ -109,6 +109,18 @@ def _event_moves(prev: str, e: Mapping[str, Any]) -> list[tuple[str, str, str, s
     who = _who(e)
     by = f"{actor} ({e.get('role')})" if who == "human" else actor
     tail = f": {note}" if note else ""
+    if kind == "cause_attributed":
+        return [(prev, "attribution", "cause_found", f"{by} named the cause{tail}", who)]
+    if kind == "cause_declined":
+        return [
+            (prev, "attribution", "cause_missing", f"{by} could not name a cause{tail}", who),
+            ("attribution", "waiting_human", "cause_missing", "a human must review the cause", who),
+        ]
+    if kind in ("attribution_confirmed", "attribution_corrected"):
+        verb = "confirmed" if kind == "attribution_confirmed" else "corrected"
+        return [(prev, "attribution", "cause_found", f"{by} {verb} the cause{tail}", who)]
+    if kind == "impact_assessed":
+        return [(prev, "impact", "impact_known", f"{by} assessed who is affected{tail}", who)]
     if kind == "approval_granted":
         return [(prev, "executor", "approved", f"{by} approved the plan; the worker applies it", who)]
     if kind == "approval_rejected":
@@ -257,10 +269,11 @@ def build_path(
                                    at=e.get("at"), by=who, synthetic=True))  # fmt: skip
                 prev = target
 
-    last_end: int | None = None
+    last_end: int | None = 0  # what the worker did before the first agent run counts too
     for run in sorted(runs, key=lambda r: (str(r.get("started_at") or ""), str(r.get("id")))):
         run_id = str(run["id"])
-        gap(last_end, run.get("history_seq_start"))
+        start = run.get("history_seq_start")
+        gap(last_end if start is not None else None, start)
         decisions = list(routes.get(run_id, ()))
         run_steps = list(steps.get(run_id, ()))
         for i, d in enumerate(decisions):

@@ -117,3 +117,35 @@ def test_unknown_incident_is_404_and_needs_no_role_to_view() -> None:
     client = TestClient(create_app(container=c))
     assert client.get("/agent/graph?incident_id=INC-9999").status_code == 404
     assert client.get("/agent/graph", headers=SRE).status_code == 200
+
+
+def test_a_human_approval_between_runs_is_an_amber_move_and_the_agent_finishes_from_there() -> None:
+    """Pure domain: run 1 waits for approval, a person approves, users recover, run 2 learns and ends."""
+    runs = [
+        {"id": "AGR-1", "status": "waiting_human", "started_at": "1", "history_seq_start": 4,
+         "history_seq_end": 6},
+        {"id": "AGR-2", "status": "done", "started_at": "2", "history_seq_start": 8, "history_seq_end": 9},
+    ]  # fmt: skip
+    routes = {
+        "AGR-1": [{"step_no": 1, "situation": "plan_held", "chosen": "waiting_human", "allowed": True}],
+        "AGR-2": [
+            {"step_no": 1, "situation": "recovered", "chosen": "learner", "allowed": True},
+            {"step_no": 3, "situation": "learned", "chosen": "done", "allowed": True},
+        ],
+    }
+    events = [
+        {"seq": 3, "event_type": "cause_attributed", "actor": "attribution", "role": "system"},
+        {"seq": 7, "event_type": "approval_granted", "actor": "demo-sre_oncall", "role": "sre_oncall"},
+        {"seq": 8, "event_type": "recovery_verified", "actor": "verifier", "role": "system"},
+    ]
+    path = flow.build_path(runs, routes, {}, events)
+    moves = [(p["from"], p["to"], p["by"]) for p in path]
+    assert moves == [
+        ("start", "attribution", "worker"),  # before the first run: the attribution loop
+        ("attribution", "waiting_human", "agent"),
+        ("waiting_human", "executor", "human"),  # a named person approved
+        ("executor", "verifier", "worker"),  # the verifier loop saw users recover
+        ("verifier", "learner", "agent"),
+        ("learner", "done", "agent"),
+    ]
+    assert "demo-sre_oncall (sre_oncall) approved the plan" in path[2]["reason"]

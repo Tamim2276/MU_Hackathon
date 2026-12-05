@@ -1,0 +1,999 @@
+{
+  "hub": "supervisor",
+  "nodes": [
+    {
+      "id": "start",
+      "kind": "start",
+      "label": "Incident detected",
+      "explain": "The detector saw users being hurt and opened an incident; the agent starts here.",
+      "stage": null,
+      "tools": []
+    },
+    {
+      "id": "supervisor",
+      "kind": "hub",
+      "label": "Supervisor",
+      "explain": "Decides every next step. The AI may suggest a move; code allows only moves in the rule table.",
+      "stage": null,
+      "tools": []
+    },
+    {
+      "id": "triage",
+      "kind": "specialist",
+      "label": "Triage",
+      "explain": "Checks whether real users are hurt (the SLO), or whether this can be closed.",
+      "stage": 0,
+      "tools": [
+        "evaluate_slo"
+      ]
+    },
+    {
+      "id": "investigator",
+      "kind": "specialist",
+      "label": "Investigator",
+      "explain": "Reads logs, traces, metrics and recent changes for evidence.",
+      "stage": 1,
+      "tools": [
+        "get_revision",
+        "get_trace",
+        "list_changes",
+        "query_logs",
+        "query_metrics"
+      ]
+    },
+    {
+      "id": "attribution",
+      "kind": "specialist",
+      "label": "Attribution",
+      "explain": "Names the change that caused it, citing evidence, or declines and asks a human.",
+      "stage": 2,
+      "tools": [
+        "ask_operator",
+        "propose_attribution"
+      ]
+    },
+    {
+      "id": "impact",
+      "kind": "specialist",
+      "label": "Impact",
+      "explain": "Works out who is affected and how badly (blast radius and severity).",
+      "stage": 3,
+      "tools": [
+        "evaluate_slo"
+      ]
+    },
+    {
+      "id": "planner",
+      "kind": "specialist",
+      "label": "Planner",
+      "explain": "Proposes the safest fix from the recovery ladder; the safety chain checks it.",
+      "stage": 4,
+      "tools": [
+        "propose_plan"
+      ]
+    },
+    {
+      "id": "executor",
+      "kind": "specialist",
+      "label": "Executor",
+      "explain": "Applies the approved fix (simulated cluster or a revert pull request).",
+      "stage": 5,
+      "tools": [
+        "apply_simulated_action",
+        "open_revert_pr"
+      ]
+    },
+    {
+      "id": "verifier",
+      "kind": "specialist",
+      "label": "Verifier",
+      "explain": "Checks that users recovered, not just that the action succeeded.",
+      "stage": 6,
+      "tools": [
+        "evaluate_slo"
+      ]
+    },
+    {
+      "id": "learner",
+      "kind": "specialist",
+      "label": "Learner",
+      "explain": "Records what happened so the next incident is handled better.",
+      "stage": 7,
+      "tools": []
+    },
+    {
+      "id": "waiting_human",
+      "kind": "human",
+      "label": "Waiting for a human",
+      "explain": "Paused: a person has to decide before the agent continues.",
+      "stage": null,
+      "tools": []
+    },
+    {
+      "id": "escalate",
+      "kind": "end",
+      "label": "Escalated to a human",
+      "explain": "Handed to a human because the agent must not act on its own here.",
+      "stage": null,
+      "tools": []
+    },
+    {
+      "id": "done",
+      "kind": "end",
+      "label": "Done",
+      "explain": "Finished: users recovered or nothing needed doing.",
+      "stage": null,
+      "tools": []
+    },
+    {
+      "id": "stop",
+      "kind": "end",
+      "label": "Stopped",
+      "explain": "Stopped early: kill switch, budget limit, or a human took over.",
+      "stage": null,
+      "tools": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "triage",
+      "situations": [
+        "new"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "triage",
+      "to": "done",
+      "situations": [
+        "users_fine"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "triage",
+      "to": "investigator",
+      "situations": [
+        "users_hurt"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "investigator",
+      "to": "attribution",
+      "situations": [
+        "investigated"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "investigator",
+      "to": "investigator",
+      "situations": [
+        "investigated"
+      ],
+      "default": false,
+      "direction": "loop"
+    },
+    {
+      "from": "attribution",
+      "to": "impact",
+      "situations": [
+        "cause_found"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "attribution",
+      "to": "investigator",
+      "situations": [
+        "cause_found",
+        "cause_missing"
+      ],
+      "default": false,
+      "direction": "backward"
+    },
+    {
+      "from": "waiting_human",
+      "to": "impact",
+      "situations": [
+        "cause_found"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "waiting_human",
+      "to": "investigator",
+      "situations": [
+        "cause_found"
+      ],
+      "default": false,
+      "direction": "forward"
+    },
+    {
+      "from": "attribution",
+      "to": "waiting_human",
+      "situations": [
+        "cause_missing"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "impact",
+      "to": "planner",
+      "situations": [
+        "impact_known"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "planner",
+      "to": "executor",
+      "situations": [
+        "plan_allowed"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "planner",
+      "to": "planner",
+      "situations": [
+        "plan_allowed"
+      ],
+      "default": false,
+      "direction": "loop"
+    },
+    {
+      "from": "waiting_human",
+      "to": "executor",
+      "situations": [
+        "plan_allowed"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "waiting_human",
+      "to": "planner",
+      "situations": [
+        "plan_allowed",
+        "not_recovered"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "planner",
+      "to": "waiting_human",
+      "situations": [
+        "plan_held"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "planner",
+      "to": "escalate",
+      "situations": [
+        "plan_refused"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "executor",
+      "to": "verifier",
+      "situations": [
+        "acted"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "verifier",
+      "to": "waiting_human",
+      "situations": [
+        "verifying"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "verifier",
+      "to": "planner",
+      "situations": [
+        "not_recovered"
+      ],
+      "default": true,
+      "direction": "backward"
+    },
+    {
+      "from": "verifier",
+      "to": "escalate",
+      "situations": [
+        "not_recovered"
+      ],
+      "default": false,
+      "direction": "end"
+    },
+    {
+      "from": "waiting_human",
+      "to": "escalate",
+      "situations": [
+        "not_recovered"
+      ],
+      "default": false,
+      "direction": "end"
+    },
+    {
+      "from": "verifier",
+      "to": "learner",
+      "situations": [
+        "recovered"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "waiting_human",
+      "to": "learner",
+      "situations": [
+        "recovered"
+      ],
+      "default": true,
+      "direction": "forward"
+    },
+    {
+      "from": "learner",
+      "to": "done",
+      "situations": [
+        "learned"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "start",
+      "to": "done",
+      "situations": [
+        "escalated"
+      ],
+      "default": true,
+      "direction": "end"
+    },
+    {
+      "from": "start",
+      "to": "stop",
+      "situations": [
+        "taken_over"
+      ],
+      "default": true,
+      "direction": "end"
+    }
+  ],
+  "path": [
+    {
+      "step": 1,
+      "run_id": "AGR-0001",
+      "from": "start",
+      "to": "triage",
+      "situation": "new",
+      "suggested": "triage",
+      "allowed": true,
+      "reason": "triage is allowed after new",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.522057+00:00",
+      "did": [
+        {
+          "step_no": 2,
+          "node": "run_tool",
+          "tool": "evaluate_slo",
+          "arguments": {},
+          "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
+          "refs": [
+            "snapshot:12"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'evaluate_slo' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 1"
+            }
+          ],
+          "model": null,
+          "duration_ms": 49,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 2,
+      "run_id": "AGR-0001",
+      "from": "triage",
+      "to": "investigator",
+      "situation": "users_hurt",
+      "suggested": "executor",
+      "allowed": false,
+      "reason": "executor is not an allowed move after users_hurt (allowed: investigator); used investigator",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.571535+00:00",
+      "did": [
+        {
+          "step_no": 4,
+          "node": "run_tool",
+          "tool": "query_metrics",
+          "arguments": {},
+          "result": "6 metric samples",
+          "refs": [
+            "MET-D1",
+            "MET-D2",
+            "MET-D3",
+            "MET-D4",
+            "MET-D5",
+            "MET-D6"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'query_metrics' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 2"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 5,
+          "node": "run_tool",
+          "tool": "query_logs",
+          "arguments": {},
+          "result": "1 log lines",
+          "refs": [
+            "LOG-D1"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'query_logs' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 3"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 6,
+          "node": "run_tool",
+          "tool": "get_trace",
+          "arguments": {},
+          "result": "2 error spans",
+          "refs": [
+            "SPN-D1",
+            "SPN-D2"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'get_trace' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 4"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 7,
+          "node": "run_tool",
+          "tool": "list_changes",
+          "arguments": {},
+          "result": "1 changes in the lookback",
+          "refs": [
+            "CFG-019"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'list_changes' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 5"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 8,
+          "node": "reflect",
+          "tool": null,
+          "arguments": {},
+          "result": "metric, log and span found",
+          "refs": [],
+          "guardrails": [],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 3,
+      "run_id": "AGR-0001",
+      "from": "investigator",
+      "to": "attribution",
+      "situation": "investigated",
+      "suggested": "attribution",
+      "allowed": true,
+      "reason": "attribution is allowed after investigated",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.571930+00:00",
+      "did": [
+        {
+          "step_no": 10,
+          "node": "run_tool",
+          "tool": "propose_attribution",
+          "arguments": {},
+          "result": "ATTRIBUTED: VirtualService/payments-to-ledger",
+          "refs": [
+            "MET-D5",
+            "MET-D2",
+            "SPN-D1",
+            "LOG-D1",
+            "CFG-019"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'propose_attribution' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 6"
+            }
+          ],
+          "model": "rules",
+          "duration_ms": 4,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 4,
+      "run_id": "AGR-0001",
+      "from": "attribution",
+      "to": "impact",
+      "situation": "cause_found",
+      "suggested": "impact",
+      "allowed": true,
+      "reason": "impact is allowed after cause_found",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.576453+00:00",
+      "did": [
+        {
+          "step_no": 12,
+          "node": "run_tool",
+          "tool": "evaluate_slo",
+          "arguments": {},
+          "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
+          "refs": [
+            "snapshot:13"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'evaluate_slo' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 7"
+            }
+          ],
+          "model": null,
+          "duration_ms": 47,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 13,
+          "node": "severity",
+          "tool": null,
+          "arguments": {},
+          "result": "impact assessed; severity from measured impact",
+          "refs": [],
+          "guardrails": [],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 5,
+      "run_id": "AGR-0001",
+      "from": "impact",
+      "to": "planner",
+      "situation": "impact_known",
+      "suggested": "planner",
+      "allowed": true,
+      "reason": "planner is allowed after impact_known",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.646422+00:00",
+      "did": [
+        {
+          "step_no": 15,
+          "node": "output_guard",
+          "tool": null,
+          "arguments": {},
+          "result": "proposal passed output, tool, policy and budget layers",
+          "refs": [],
+          "guardrails": [
+            {
+              "layer": "output",
+              "guard": "json_parse",
+              "verdict": "allow",
+              "reason": "valid JSON object"
+            },
+            {
+              "layer": "output",
+              "guard": "schema",
+              "verdict": "allow",
+              "reason": "fields have the expected types; unknown fields kept"
+            },
+            {
+              "layer": "output",
+              "guard": "evidence_exists",
+              "verdict": "allow",
+              "reason": "all 5 cited ids exist"
+            },
+            {
+              "layer": "output",
+              "guard": "no_invented_probability",
+              "verdict": "allow",
+              "reason": "no numeric confidence"
+            },
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'propose_plan' is allowlisted"
+            },
+            {
+              "layer": "policy",
+              "guard": "safety_chain_decides",
+              "verdict": "allow",
+              "reason": "no autonomy or approval claims"
+            },
+            {
+              "layer": "budget",
+              "guard": "identical_plans",
+              "verdict": "allow",
+              "reason": "plan seen 1x"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 16,
+          "node": "run_tool",
+          "tool": "propose_plan",
+          "arguments": {
+            "plan_request": {
+              "mechanism": "retries_amplified",
+              "target": "VirtualService/payments-to-ledger",
+              "target_service": "payments-to-ledger",
+              "changes": [
+                {
+                  "field": "http[0].retries.attempts",
+                  "previous": "0",
+                  "current": "2"
+                }
+              ],
+              "missing": []
+            }
+          },
+          "result": "PLAN-0001 approved; circuit_break_route -> allow",
+          "refs": [
+            "PLAN-0001"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'propose_plan' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 8"
+            }
+          ],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 6,
+      "run_id": "AGR-0001",
+      "from": "planner",
+      "to": "executor",
+      "situation": "plan_allowed",
+      "suggested": "executor",
+      "allowed": true,
+      "reason": "executor is allowed after plan_allowed",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.647474+00:00",
+      "did": [
+        {
+          "step_no": 18,
+          "node": "check_approval",
+          "tool": null,
+          "arguments": {},
+          "result": "already dispatched without approval (L3): EXE-0001 ACT-0001 (queued)",
+          "refs": [],
+          "guardrails": [],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 7,
+      "run_id": "AGR-0001",
+      "from": "executor",
+      "to": "verifier",
+      "situation": "acted",
+      "suggested": "verifier",
+      "allowed": true,
+      "reason": "verifier is allowed after acted",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.647602+00:00",
+      "did": [
+        {
+          "step_no": 20,
+          "node": "run_tool",
+          "tool": "evaluate_slo",
+          "arguments": {},
+          "result": "SLI 96.00%; tier 1 fired: 1h 40x and 5m 40x >= 14.4x (assumption: sustained)",
+          "refs": [
+            "snapshot:14"
+          ],
+          "guardrails": [
+            {
+              "layer": "tool",
+              "guard": "allowlist",
+              "verdict": "allow",
+              "reason": "'evaluate_slo' allowed"
+            },
+            {
+              "layer": "budget",
+              "guard": "tool_calls",
+              "verdict": "allow",
+              "reason": "tool call 9"
+            }
+          ],
+          "model": null,
+          "duration_ms": 49,
+          "tokens_in": 0,
+          "tokens_out": 0
+        },
+        {
+          "step_no": 21,
+          "node": "critic",
+          "tool": null,
+          "arguments": {},
+          "result": "SLI not recovered yet; status EXECUTING",
+          "refs": [],
+          "guardrails": [],
+          "model": null,
+          "duration_ms": 0,
+          "tokens_in": 0,
+          "tokens_out": 0
+        }
+      ],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 8,
+      "run_id": "AGR-0001",
+      "from": "verifier",
+      "to": "waiting_human",
+      "situation": "verifying",
+      "suggested": "waiting_human",
+      "allowed": true,
+      "reason": "waiting_human is allowed after verifying",
+      "direction": "end",
+      "backward": false,
+      "at": "2026-12-05 01:00:52.697625+00:00",
+      "did": [],
+      "by": "agent",
+      "synthetic": false
+    },
+    {
+      "step": 9,
+      "run_id": null,
+      "from": "waiting_human",
+      "to": "verifier",
+      "situation": "acted",
+      "suggested": null,
+      "allowed": true,
+      "reason": "the verifier loop measured users after the fix",
+      "direction": "forward",
+      "backward": false,
+      "at": "2026-12-02T20:15:00+00:00",
+      "did": [],
+      "by": "worker",
+      "synthetic": true
+    },
+    {
+      "step": 10,
+      "run_id": null,
+      "from": "verifier",
+      "to": "planner",
+      "situation": "not_recovered",
+      "suggested": null,
+      "allowed": true,
+      "reason": "users did not recover: cause removed, symptom persists; re-planned without repeating the step",
+      "direction": "backward",
+      "backward": true,
+      "at": "2026-12-02T20:15:00+00:00",
+      "did": [],
+      "by": "worker",
+      "synthetic": true
+    },
+    {
+      "step": 11,
+      "run_id": null,
+      "from": "planner",
+      "to": "waiting_human",
+      "situation": "plan_held",
+      "suggested": null,
+      "allowed": true,
+      "reason": "the plan waits for a named human",
+      "direction": "end",
+      "backward": false,
+      "at": "2026-12-02T20:15:00+00:00",
+      "did": [],
+      "by": "worker",
+      "synthetic": true
+    },
+    {
+      "step": 12,
+      "run_id": "AGR-0002",
+      "from": "waiting_human",
+      "to": "waiting_human",
+      "situation": "plan_held",
+      "suggested": "waiting_human",
+      "allowed": true,
+      "reason": "waiting_human is allowed after plan_held",
+      "direction": "end",
+      "backward": false,
+      "at": "2026-12-05 01:00:59.406386+00:00",
+      "did": [],
+      "by": "agent",
+      "synthetic": false
+    }
+  ],
+  "runs": [
+    {
+      "id": "AGR-0001",
+      "status": "waiting_human",
+      "end_status": "EXECUTING",
+      "runtime": "sequential",
+      "autonomy_level": "L2",
+      "started_at": "2026-12-05 01:00:52.521974+00:00",
+      "ended_at": "2026-12-05 01:00:52.697650+00:00",
+      "stop_reason": "the fix runs; the verifier loop checks recovery over the hold period",
+      "steps": 15,
+      "tool_calls": 9
+    },
+    {
+      "id": "AGR-0002",
+      "status": "waiting_human",
+      "end_status": "AWAITING_APPROVAL",
+      "runtime": "sequential",
+      "autonomy_level": "L2",
+      "started_at": "2026-12-05 01:00:59.406294+00:00",
+      "ended_at": "2026-12-05 01:00:59.406408+00:00",
+      "stop_reason": "the plan waits for a named human to approve the exact action",
+      "steps": 1,
+      "tool_calls": 0
+    }
+  ],
+  "current": "waiting_human",
+  "running": false,
+  "incident_status": "AWAITING_APPROVAL",
+  "human_ask": "Approve or reject the fix plan."
+}
