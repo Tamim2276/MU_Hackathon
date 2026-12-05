@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import type { DashboardSummary, PlatformTiles } from "@/api/types";
@@ -6,6 +8,7 @@ import { toBst } from "@/lib/time";
 
 import { StatusBadge, type Tone } from "@/components/StatusBadge";
 
+import { GettingStarted } from "./GettingStarted";
 import { ServiceTileCard } from "./ServiceTileCard";
 
 const UNKNOWN = "unknown";
@@ -97,6 +100,8 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
         </span>
       </div>
 
+      <GettingStarted />
+
       <section aria-label="Incidents by severity" className="flex gap-3">
         {Object.entries(data.incidents).map(([sev, n]) => (
           <Link
@@ -111,12 +116,11 @@ export function DashboardView({ data }: { data: DashboardSummary }) {
 
       {data.services.length === 0 ? (
         <p className="rounded border border-dashed border-slate-300 bg-white p-6 text-slate-600">
-          No service data yet. Replay a scenario on the{" "}
-          <Link className="text-emerald-700 underline" href="/scenarios">
-            Scenarios
+          Nothing is being watched yet. Go to{" "}
+          <Link className="text-emerald-700 underline" href="/try">
+            Try it
           </Link>{" "}
-          page — loading a fixture is not detecting; the tiles fill as the
-          scenario clock runs.
+          and run a sample: the service tiles fill in as its traffic replays.
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">

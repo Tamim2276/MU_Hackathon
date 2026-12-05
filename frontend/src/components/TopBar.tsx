@@ -1,6 +1,13 @@
-import { RoleSwitcher } from "@/components/RoleSwitcher";
+"use client";
 
-/** Instance and version come from /system/status in A7; until then the bar says so plainly. */
+import { ModeSwitch, NameBox } from "@/components/ModeSwitch";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
+import { useMode } from "@/lib/prefs";
+
+/**
+ * Top bar: answering instance and version, Beginner / Expert, your name, and (expert mode) the role.
+ * Beginner mode asks for a role only where an action needs one (ActAs).
+ */
 export function TopBar({
   instance,
   version,
@@ -8,8 +15,9 @@ export function TopBar({
   instance?: string;
   version?: string;
 }) {
+  const [mode] = useMode();
   return (
-    <header className="flex items-center justify-between gap-4 bg-slate-900 px-6 py-4 text-white">
+    <header className="flex flex-wrap items-center justify-between gap-4 bg-slate-900 px-6 py-3 text-white">
       <div className="flex items-baseline gap-3">
         <span className="text-lg font-semibold tracking-tight">
           CHA-BAGAN OPS AI
@@ -20,7 +28,11 @@ export function TopBar({
             : "API not connected"}
         </span>
       </div>
-      <RoleSwitcher />
+      <div className="flex flex-wrap items-center gap-4">
+        <ModeSwitch />
+        <NameBox />
+        {mode === "expert" && <RoleSwitcher />}
+      </div>
     </header>
   );
 }

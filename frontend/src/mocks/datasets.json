@@ -1,0 +1,18 @@
+[
+  {
+    "id": "bundled",
+    "label": "Organiser data (seed 20261203)",
+    "source": "bundled",
+    "seed": 20261203,
+    "created_at": "2026-12-03T00:00:00Z",
+    "scenarios": 35
+  },
+  {
+    "id": "seed-7",
+    "label": "Generated from seed 7",
+    "source": "generated",
+    "seed": 7,
+    "created_at": "2026-12-05T01:10:00Z",
+    "scenarios": 35
+  }
+]

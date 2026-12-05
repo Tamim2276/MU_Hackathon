@@ -1,0 +1,86 @@
+[
+  {
+    "id": "pool_connections_lowered",
+    "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+    "object_kinds": ["DestinationRule"],
+    "direction": "down",
+    "explains": "fewer upstream connections: requests queue (latency first), then overflow with 503 UO when the pending limit is also low"
+  },
+  {
+    "id": "pending_limit_lowered",
+    "field": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+    "object_kinds": ["DestinationRule"],
+    "direction": "down",
+    "explains": "a short pending queue overflows at once: each overflow is a fast 503 UO"
+  },
+  {
+    "id": "h2_active_limit_lowered",
+    "field": "trafficPolicy.connectionPool.http.http2MaxRequests",
+    "object_kinds": ["DestinationRule"],
+    "direction": "down",
+    "explains": "HTTP/2 multiplexes on few connections; the active-request cap overflows with 503 UO"
+  },
+  {
+    "id": "outlier_ejection_tightened",
+    "field": "trafficPolicy.outlierDetection.consecutive5xxErrors",
+    "object_kinds": ["DestinationRule"],
+    "direction": "down",
+    "explains": "hosts are ejected sooner: partial ejection adds latency, all hosts ejected gives 503 UH"
+  },
+  {
+    "id": "outlier_ejection_widened",
+    "field": "trafficPolicy.outlierDetection.maxEjectionPercent",
+    "object_kinds": ["DestinationRule"],
+    "direction": "up",
+    "explains": "more hosts may be ejected at once, up to all of them: 503 UH"
+  },
+  {
+    "id": "retries_raised",
+    "field": "http[].retries.attempts",
+    "object_kinds": ["VirtualService"],
+    "direction": "up",
+    "explains": "each failing call is retried: more load on a failing upstream, then retries exhausted (URX)"
+  },
+  {
+    "id": "timeout_lowered",
+    "field": "http[].timeout",
+    "object_kinds": ["VirtualService"],
+    "direction": "down",
+    "explains": "a shorter deadline: slow calls end as 504 UT"
+  },
+  {
+    "id": "limiter_tightened",
+    "field": "token_bucket.tokens_per_fill",
+    "object_kinds": ["EnvoyFilter"],
+    "direction": "down",
+    "explains": "the local token bucket refills slower: excess requests are shed with 429 RL"
+  },
+  {
+    "id": "limiter_bucket_shrunk",
+    "field": "token_bucket.max_tokens",
+    "object_kinds": ["EnvoyFilter"],
+    "direction": "down",
+    "explains": "a smaller token bucket absorbs smaller bursts: excess requests are shed with 429 RL"
+  },
+  {
+    "id": "canary_version_changed",
+    "field": "subsets[canary].labels.version",
+    "object_kinds": ["DestinationRule"],
+    "direction": "changed",
+    "explains": "the canary subset now runs another version; only requests routed to the canary fail"
+  },
+  {
+    "id": "upstream_flag_or_config",
+    "field": "*",
+    "object_kinds": ["FeatureFlag", "ConfigMap"],
+    "direction": "any",
+    "explains": "a flag or config change on the upstream itself (no mesh field): genuine errors at both reporters"
+  },
+  {
+    "id": "other",
+    "field": null,
+    "object_kinds": [],
+    "direction": "any",
+    "explains": "a problem the platform has no mechanism for: it must decline (NEEDS_REVIEW)"
+  }
+]

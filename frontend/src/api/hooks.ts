@@ -98,13 +98,17 @@ export function normalizeScenarios(
   return [...out.values()];
 }
 
-export function useScenarios() {
+export function useScenarios(dataset?: string) {
   const { role } = useRole();
+  const path =
+    dataset && dataset !== "bundled"
+      ? `/scenarios?dataset=${encodeURIComponent(dataset)}`
+      : "/scenarios";
   return useQuery({
-    queryKey: ["/scenarios", role],
+    queryKey: ["/scenarios", dataset ?? "bundled", role],
     queryFn: async () =>
       normalizeScenarios(
-        await apiFetch<(ScenarioRow | ScenarioInfo)[]>("/scenarios", { role }),
+        await apiFetch<(ScenarioRow | ScenarioInfo)[]>(path, { role }),
       ),
   });
 }

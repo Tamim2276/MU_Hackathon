@@ -2,6 +2,7 @@ import { apiBase, isMockMode } from "@/api/config";
 import { findMock } from "@/api/mocks";
 import type { ErrorBody } from "@/api/types";
 import { clearReadOnly, markReadOnly } from "@/lib/readOnly";
+import { loadActorName } from "@/lib/prefs";
 import type { RoleId } from "@/lib/roles";
 
 /** A failed call, carrying the §12 error body so the UI can show message + detail. */
@@ -17,9 +18,10 @@ export class ApiError extends Error {
   }
 }
 
-/** Demo actor id sent as X-Actor; the backend seeds one demo user per role (BUILD_PLAN 5.9). */
+/** X-Actor: the name the user typed in the top bar, else the demo actor of the role (BUILD_PLAN 5.9). */
 export function actorFor(role: RoleId): string {
-  return `demo-${role}`;
+  const name = typeof window === "undefined" ? "" : loadActorName();
+  return name || `demo-${role}`;
 }
 
 export function roleHeaders(role: RoleId): Record<string, string> {

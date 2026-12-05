@@ -31,7 +31,11 @@ describe("DashboardView (14B-1)", () => {
       screen.getByRole("region", { name: "Service payments-api" }),
     );
     expect(tile.getByText("14.2%")).toBeDefined();
-    expect(tile.getByText("Burn 5m / 1h")).toBeDefined();
+    expect(tile.getByText(/5m \/\s*1h/)).toBeDefined();
+    // beginner mode (default): one plain sentence on top
+    expect(
+      tile.getByText(/14% of requests to payments-api are failing/),
+    ).toBeDefined();
     expect(tile.getByText("142× / 142×")).toBeDefined();
     expect(tile.getByText("tier 1 fired")).toBeDefined();
     expect(tile.getByText("98.36%")).toBeDefined();
@@ -78,11 +82,14 @@ describe("DashboardView (14B-1)", () => {
     expect(panel.queryByText(/healthy/)).toBeNull();
   });
 
-  it("points to the Scenarios page when no service data exists yet", () => {
+  it("points a newcomer to Try it when nothing is watched yet", () => {
     render(<DashboardView data={EMPTY} />);
-    expect(screen.getByText(/No service data yet/)).toBeDefined();
+    expect(screen.getByText(/Nothing is being watched yet/)).toBeDefined();
     expect(
-      screen.getByRole("link", { name: "Scenarios" }).getAttribute("href"),
-    ).toBe("/scenarios");
+      screen.getByRole("link", { name: "Try it" }).getAttribute("href"),
+    ).toBe("/try");
+    expect(
+      screen.getByRole("region", { name: "New here?" }).textContent,
+    ).toContain("Try it in 3 steps");
   });
 });

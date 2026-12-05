@@ -9,6 +9,13 @@ import indicatorMock from "@/mocks/indicators.json";
 import runsMock from "@/mocks/runs.json";
 
 import { IncidentDetailView, defaultTab } from "./IncidentDetailView";
+
+// Ragib's graph has its own tests; here it only has to be placed on the page.
+vi.mock("@/components/agent/flow/AgentFlowGraph", () => ({
+  AgentFlowGraph: ({ incidentId }: { incidentId: string }) => (
+    <div data-testid="agent-flow-graph">{incidentId}</div>
+  ),
+}));
 import { IncidentHeader, modelText } from "./IncidentHeader";
 import {
   BurnTable,
@@ -138,12 +145,25 @@ describe("IncidentDetailView", () => {
     const fetchFake = vi.fn(async (url: string) => {
       if (url.includes("/indicators?")) return json(snapshot);
       if (url.endsWith("/runs")) return json(runs);
+      if (url.endsWith("/plans") || url.endsWith("/executions"))
+        return json([]);
+      if (url.includes("/evidence") || url.includes("/history"))
+        return json({ error: "NOT_FOUND", message: "none", detail: "" }, 404);
       return json(incident);
     });
     renderView(fetchFake);
     expect(
       await screen.findByRole("heading", { name: "INC-0007" }),
     ).toBeTruthy();
+    // beginner view: the story first, the expert tabs behind "Show details"
+    expect(
+      screen.getByRole("region", { name: "What should I do now?" }).textContent,
+    ).toContain("Approve the fix");
+    expect(screen.queryByRole("tab", { name: "Overview" })).toBeNull();
+    expect(screen.getByTestId("agent-flow-graph").textContent).toBe("INC-0007");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show details (for experts)" }),
+    );
     // AWAITING_APPROVAL opens on the Plan tab (where the next human step is)
     expect(
       screen
