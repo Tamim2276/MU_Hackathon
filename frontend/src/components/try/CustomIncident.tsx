@@ -63,18 +63,82 @@ export function checkCustom(b: Body): Record<string, string> {
   return e;
 }
 
-/** Choosing a problem fills in the setting and object kind it is about (the user can still edit them). */
+/** Example before → after values that move the way each problem needs (the user can still edit them). */
+const EXAMPLE_VALUES: Record<string, [string, string]> = {
+  pool_connections_lowered: ["100", "10"],
+  pending_limit_lowered: ["1024", "10"],
+  h2_active_limit_lowered: ["1000", "20"],
+  outlier_ejection_tightened: ["5", "1"],
+  outlier_ejection_widened: ["10", "100"],
+  retries_raised: ["0", "5"],
+  timeout_lowered: ["10s", "1s"],
+  limiter_tightened: ["100", "10"],
+  limiter_bucket_shrunk: ["1000", "50"],
+  canary_version_changed: ["v1", "v2"],
+  upstream_flag_or_config: ["off", "on"],
+};
+const BY_DIRECTION: Record<string, [string, string]> = {
+  down: ["100", "10"],
+  up: ["0", "5"],
+  changed: ["v1", "v2"],
+};
+
+/**
+ * The mesh object the change is on: the failing service's own object, or its canary subset object
+ * ("<service>-canary") for a canary problem, which is what the attribution matches a subset failure to.
+ */
+export function objectNameFor(problem: string, service: string): string {
+  return problem === "canary_version_changed" ? `${service}-canary` : service;
+}
+
+/** Choosing a service keeps the changed object on that service (still editable). */
+export function withService(b: Body, service: string): Body {
+  return {
+    ...b,
+    service,
+    change: { ...b.change, object_name: objectNameFor(b.problem, service) },
+  };
+}
+
+/** Choosing a problem fills in the setting, object kind and example values it is about (all still editable). */
 export function withProblem(b: Body, p: CustomProblem | undefined): Body {
   if (!p) return b;
+  const example = EXAMPLE_VALUES[p.id] ?? BY_DIRECTION[p.direction];
   return {
     ...b,
     problem: p.id,
     change: {
       ...b.change,
+      object_name: objectNameFor(p.id, b.service),
       field: p.field ?? b.change.field,
       object_kind: p.object_kinds[0] ?? b.change.object_kind,
+      ...(example
+        ? { previous_value: example[0], current_value: example[1] }
+        : {}),
     },
   };
+}
+
+/** The leading number of a value ("10s" → 10), or null when it is not numeric. */
+function leadingNumber(v: string): number | null {
+  const m = /^\s*(-?\d+(?:\.\d+)?)/.exec(v);
+  return m ? Number(m[1]) : null;
+}
+
+/** "This problem needs the value to go down" — refuse numbers that move the other way (null when fine). */
+export function directionProblem(
+  direction: string | undefined,
+  before: string,
+  after: string,
+): string | null {
+  const a = leadingNumber(before);
+  const z = leadingNumber(after);
+  if (a === null || z === null) return null;
+  if (direction === "down" && !(z < a))
+    return `for this problem the new value must be lower than ${before}`;
+  if (direction === "up" && !(z > a))
+    return `for this problem the new value must be higher than ${before}`;
+  return null;
 }
 
 function Field({
@@ -131,7 +195,15 @@ export function CustomIncident({
       : {};
   const services =
     (server.service && upstreamsFrom(server.service)) || UPSTREAMS;
-  const local = checkCustom(b);
+  const wrongWay = directionProblem(
+    chosen?.direction,
+    b.change.previous_value,
+    b.change.current_value,
+  );
+  const local = {
+    ...checkCustom(b),
+    ...(wrongWay ? { "change.current_value": wrongWay } : {}),
+  };
   const errors: Record<string, string> = {
     ...(tried ? local : {}),
     ...server,
@@ -198,7 +270,7 @@ export function CustomIncident({
           <select
             aria-label="Service"
             value={b.service}
-            onChange={(e) => set("service", e.target.value)}
+            onChange={(e) => setB(withService(b, e.target.value))}
           >
             {services.map((s) => (
               <option key={s} value={s}>
