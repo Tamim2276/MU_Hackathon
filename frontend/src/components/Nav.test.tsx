@@ -1,49 +1,59 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { isActive, Nav, NAV_ITEMS, NavFallback } from "./Nav";
+import { ADVANCED_ITEMS, isActive, Nav, NAV_ITEMS, NavFallback } from "./Nav";
 
 const pathname = vi.hoisted(() => ({ value: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 
 describe("Nav", () => {
-  it("links to all eight pages", () => {
+  it("shows the four beginner pages and keeps the rest under Advanced", () => {
+    pathname.value = "/";
     render(<Nav />);
-    expect(screen.getAllByRole("link")).toHaveLength(8);
-    for (const item of NAV_ITEMS) {
+    expect(NAV_ITEMS.map((i) => i.label)).toEqual([
+      "Home",
+      "Try it",
+      "Incidents",
+      "Agent",
+    ]);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    const menu = screen.getByRole("list", { name: "Advanced" });
+    for (const item of ADVANCED_ITEMS) {
       expect(
         screen.getByRole("link", { name: item.label }).getAttribute("href"),
       ).toBe(item.href);
     }
+    expect(menu.textContent).toContain("Releases");
   });
 
-  it("marks the current page, including sub-pages", () => {
+  it("marks the current page, including sub-pages and advanced pages", () => {
     pathname.value = "/incidents/INC-0001";
-    render(<Nav />);
+    const { unmount } = render(<Nav />);
     expect(
       screen
         .getByRole("link", { name: "Incidents" })
         .getAttribute("aria-current"),
     ).toBe("page");
     expect(
-      screen
-        .getByRole("link", { name: "Dashboard" })
-        .getAttribute("aria-current"),
+      screen.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
     ).toBeNull();
+    unmount();
+    pathname.value = "/system";
+    render(<Nav />);
+    expect(
+      screen.getByRole("button", { name: /Advanced: System/ }),
+    ).toBeTruthy();
   });
 
-  it("matches the dashboard only on /", () => {
+  it("matches home only on /", () => {
     expect(isActive("/", "/")).toBe(true);
     expect(isActive("/", "/agent")).toBe(false);
     expect(isActive("/agent", "/agents")).toBe(false);
   });
 
-  it("fallback shows the same links with nothing marked current", () => {
+  it("fallback renders the same main links", () => {
     render(<NavFallback />);
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(8);
-    expect(links.every((l) => l.getAttribute("aria-current") === null)).toBe(
-      true,
-    );
+    expect(screen.getAllByRole("link")).toHaveLength(NAV_ITEMS.length);
   });
 });

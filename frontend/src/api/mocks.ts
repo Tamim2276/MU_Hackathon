@@ -28,7 +28,7 @@ const ROUTES: [RegExp, unknown][] = [
   [/^\/evidence$/, evidenceIncident],
   [/^\/evidence\/[^/]+\/[^/]+$/, evidenceItem],
   [/^\/agent\/runs\/[^/]+\/trajectory$/, trajectory],
-  [/^\/scenarios$/, scenarios],
+  [/^\/scenarios(\?.*)?$/, scenarios],
   [/^\/runs$/, runs],
   [/^\/slo$/, slo],
 ];

@@ -116,6 +116,8 @@ export type StartRunRequest = {
   scenario: string;
   reading: Reading;
   speed: number;
+  /** Contract C2: bundled | seed-<n> | upload-<id>; missing means bundled. */
+  dataset?: string;
 };
 
 /** GET /slo (Yeaser) — mirrors config/slo.yaml. */

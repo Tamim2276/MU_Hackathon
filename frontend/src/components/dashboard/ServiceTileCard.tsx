@@ -1,5 +1,21 @@
+"use client";
+
 import type { ServiceTile } from "@/api/types";
+import { Term } from "@/components/Term";
 import { burn, count, pct, pctValue } from "@/lib/format";
+import { useMode } from "@/lib/prefs";
+import { failingText } from "@/lib/story";
+
+/** One plain sentence for beginners: "12% of requests to payments-api are failing" + how bad. */
+export function plainTile(tile: ServiceTile): string {
+  const failing = failingText(tile.user_visible_error_rate, tile.service);
+  if (!failing) return `No traffic seen for ${tile.service} yet.`;
+  if (tile.burn.tier_fired)
+    return `${failing}. That breaks the promise to users quickly: an incident is open.`;
+  return (tile.user_visible_error_rate ?? 0) === 0
+    ? `All requests to ${tile.service} are working.`
+    : `${failing}, within what the promise to users allows.`;
+}
 
 function Stat({
   label,
@@ -7,7 +23,7 @@ function Stat({
   hint,
   alarm,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   hint?: string;
   alarm?: boolean;
@@ -33,6 +49,7 @@ function Stat({
 
 /** 14B-1: rate, user-visible errors, burn with its windows, budget left, requests excluded per rule. */
 export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
+  const [mode] = useMode();
   const fired = tile.burn.tier_fired;
   const rules = Object.entries(tile.excluded);
   return (
@@ -47,6 +64,13 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
         </span>
       </header>
 
+      {mode === "beginner" && (
+        <p
+          className={`mb-3 rounded-md px-3 py-2 text-sm font-semibold ${fired ? "bg-red-50 text-red-900" : "bg-emerald-50 text-emerald-900"}`}
+        >
+          {plainTile(tile)}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Stat
           label="Request rate"
@@ -62,13 +86,18 @@ export function ServiceTileCard({ tile }: { tile: ServiceTile }) {
           alarm={Boolean(fired)}
         />
         <Stat
-          label={`Burn ${tile.burn.short.window} / ${tile.burn.long.window}`}
+          label={
+            <>
+              <Term term="burn rate">Burn</Term> {tile.burn.short.window} /{" "}
+              {tile.burn.long.window}
+            </>
+          }
           value={`${burn(tile.burn.short.value)} / ${burn(tile.burn.long.value)}`}
           hint={fired ? `tier ${fired} fired` : "no tier fired"}
           alarm={Boolean(fired)}
         />
         <Stat
-          label="Error budget left"
+          label={<Term term="error budget">Error budget left</Term>}
           value={pctValue(tile.budget_remaining_pct)}
         />
       </div>

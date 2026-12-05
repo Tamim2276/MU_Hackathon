@@ -74,8 +74,12 @@ export function IncidentTable({
   if (incidents.length === 0)
     return (
       <p className="text-sm text-slate-600">
-        No incidents match. Incidents open when the detector sees a burn —
-        replay a scenario to create one.
+        No incidents match. An incident opens by itself when users start failing
+        — go to{" "}
+        <Link className="text-emerald-700 underline" href="/try">
+          Try it
+        </Link>{" "}
+        and run a sample to create one.
       </p>
     );
   return (
