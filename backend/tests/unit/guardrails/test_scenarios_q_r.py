@@ -96,3 +96,29 @@ def test_the_worker_loop_flags_new_incidents_once() -> None:
     loop.scan_new_incidents(c)
     assert inc in loop._done and c.get("guardrail_log").scanned(run_id)
     assert loop.LOOP.name == "guardrails"
+
+
+def test_loop_skips_an_incident_whose_run_is_gone_instead_of_failing_every_tick(caplog) -> None:
+    from chabagan.domain.shared.errors import NotFound
+    from chabagan.entrypoints.worker.loops import guardrails as loop
+
+    calls = {"n": 0}
+
+    class _Svc:
+        def flag_incident(self, incident_id: str) -> int:
+            calls["n"] += 1
+            raise NotFound("run", "RUN-GONE")
+
+    class _Incidents:
+        def list(self) -> list[dict]:
+            return [{"id": "INC-ORPHAN"}]
+
+    class _C:
+        def get(self, name: str):
+            return _Svc() if name == "guardrail_service" else _Incidents()
+
+    loop._done.discard("INC-ORPHAN")
+    assert loop.scan_new_incidents(_C()) == 0
+    assert loop.scan_new_incidents(_C()) == 0
+    assert calls["n"] == 1 and "skipped for INC-ORPHAN" in caplog.text
+    loop._done.discard("INC-ORPHAN")

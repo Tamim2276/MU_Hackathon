@@ -4,8 +4,8 @@ After the fixture window (tail mode) the clock only moves while something needs 
 incident yet (for at most IDLE_TAIL), or an incident that is being worked on (detected, attributing,
 executing, verifying). While every incident of the run waits for a human or is finished, the clock is
 held: no new tail rows are written, and the detector skips the run because its clock did not change.
-Without this, tail data grows without limit and one detector pass over old runs takes minutes, so
-new runs open their incidents late.
+No tail runs longer than MAX_TAIL. Without this, tail data grows without limit and one detector pass
+over old runs takes minutes, so new runs open their incidents late.
 """
 
 from __future__ import annotations
@@ -25,12 +25,19 @@ WAITING_STATUSES = frozenset(
     {"ATTRIBUTED", "NEEDS_REVIEW", "PLANNING", "AWAITING_APPROVAL", "RESOLVED", "ESCALATED"}
 )
 IDLE_TAIL = timedelta(minutes=30)  # scenario time a tail run with no incident keeps going
+# Hard ceiling on any tail, whatever its incidents do. An incident stuck in EXECUTING used to keep the
+# clock moving for good: one run reached 21 h of tail and 6.5 M request rows, and the worker grew to
+# 12 GB loading them. 2 h of scenario time leaves room for about a dozen 10-minute verifications
+# (safety.yaml verification.timeout_seconds); the clock is already held while a human decides.
+MAX_TAIL = timedelta(hours=2)
 
 
 def needs_clock(container: Any, run: Any) -> bool:
     """True when the run's clock should advance this tick (always while the fixture replays)."""
     if run.status != "tail":
         return True
+    if run.clock_at >= run.window_end + MAX_TAIL:
+        return False
     try:
         incidents = container.get("incident_service").list(run_id=run.id)
     except Exception:  # incident store unavailable: keep the old behaviour rather than freeze
