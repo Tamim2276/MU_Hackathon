@@ -12,6 +12,7 @@ class RunRequest(BaseModel):
     scenario: str = Field(min_length=1, max_length=64)
     reading: Literal["part1", "corrected", "advanced", "variant"] = "corrected"
     speed: float = Field(10.0, gt=0, le=1000)
+    dataset: str = Field("bundled", min_length=1, max_length=64)  # C2: bundled, seed-<n>, upload-<id>
 
 
 class AdvanceRequest(BaseModel):

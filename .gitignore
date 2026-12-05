@@ -17,3 +17,6 @@ tsdb-*/
 
 # files Claude sends to the desktop app land here; never commit them
 Claude outputs/
+
+# C2 datasets generated or uploaded in the app (data/datasets/<id>/)
+/data/

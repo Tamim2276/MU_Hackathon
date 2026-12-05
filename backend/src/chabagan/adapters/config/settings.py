@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     fault_request_path_down: bool = False
     labels_file: str = ""  # R14 calibration labels; empty = backend/tests/acceptance/our_labels.json
     gitops_dir: str = ""  # R11 local GitOps repos; empty = <repo>/var/gitops
+    datasets_dir: str = ""  # C2 generated / uploaded datasets; empty = <repo>/data/datasets
+    fixtures_kit_dir: str = ""  # the organisers' generator and checkers; empty = <repo>/tools/fixtures_kit
 
     @property
     def gemini_configured(self) -> bool:
@@ -70,3 +72,15 @@ class Settings(BaseSettings):
         if self.gitops_dir:
             return Path(self.gitops_dir).resolve()
         return self.fixtures_path.parent / "var" / "gitops"
+
+    @property
+    def datasets_path(self) -> Path:
+        if self.datasets_dir:
+            return Path(self.datasets_dir).resolve()
+        return self.fixtures_path.parent / "data" / "datasets"
+
+    @property
+    def fixtures_kit_path(self) -> Path:
+        if self.fixtures_kit_dir:
+            return Path(self.fixtures_kit_dir).resolve()
+        return self.fixtures_path.parent / "tools" / "fixtures_kit"

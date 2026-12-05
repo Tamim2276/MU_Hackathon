@@ -92,7 +92,9 @@ class FixtureCatalogue:
         value = self._index(sub).get("seed")
         return int(value) if value is not None else None
 
-    def load(self, scenario: str, reading: str) -> FixtureBundle:
+    def load(self, scenario: str, reading: str, dataset: str = "bundled") -> FixtureBundle:
+        if dataset != "bundled":  # other datasets are read through adapters/telemetry/fixture/datasets.py
+            raise FixtureError(f"unknown dataset {dataset!r}")
         entry = self.find(scenario, reading)
         path = self.root / entry.file
         seed = self.seed(reading)

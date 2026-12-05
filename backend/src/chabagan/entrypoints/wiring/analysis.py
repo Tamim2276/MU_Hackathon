@@ -31,6 +31,7 @@ from chabagan.adapters.persistence.memory.analysis import (
 )
 from chabagan.adapters.persistence.memory.telemetry import InMemoryTelemetryStore
 from chabagan.adapters.telemetry.fixture.catalogue import FixtureCatalogue
+from chabagan.adapters.telemetry.fixture.datasets import Datasets
 from chabagan.adapters.world.tail_generator import InMemoryWorld, TailGenerator
 from chabagan.application.usecases.analysis.attribute import AttributeCause
 from chabagan.application.usecases.analysis.context import StoredPlatformContext
@@ -203,11 +204,17 @@ def register(container: Any, settings: Any) -> None:
     container.provide("platform_context", lambda c: StoredPlatformContext(c.get("run_repository")))
     container.provide("clock", lambda c: ReplayClock(c.get("run_repository")))
     container.provide("fixtures", lambda c: FixtureCatalogue(c.get("settings").fixtures_path))
+    container.provide(
+        "datasets",
+        lambda c: Datasets(
+            c.get("fixtures"), c.get("settings").datasets_path, c.get("settings").fixtures_kit_path
+        ),
+    )
     container.provide("world_state_fallback", lambda c: InMemoryWorld())
     container.provide(
         "replay",
         lambda c: ReplayScenario(
-            c.get("fixtures"), c.get("telemetry_store"), c.get("run_repository"), c.get("clock"), world(c)
+            c.get("datasets"), c.get("telemetry_store"), c.get("run_repository"), c.get("clock"), world(c)
         ),
     )
     container.provide(
