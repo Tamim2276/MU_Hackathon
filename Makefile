@@ -13,7 +13,7 @@ db-up:            ## start only PostgreSQL
 	docker compose up -d postgres
 db-reset:         ## drop + recreate schema + seed (development only)
 	cd backend && .venv/bin/python -m chabagan.entrypoints.cli db-reset
-api:              ## one API instance with hot reload on :8000
+api:              ## one API instance with hot reload on :8080
 	cd backend && .venv/bin/uvicorn chabagan.entrypoints.api.app:create_app --factory --reload --port 8080
 worker:           ## all worker loops
 	cd backend && .venv/bin/python -m chabagan.entrypoints.worker
