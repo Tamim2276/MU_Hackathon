@@ -100,3 +100,18 @@ def test_tail_writes_window_metrics() -> None:
     run = _advance(replay, tail, run.id, 1)
     m = [x for x in store.window_metrics(run.id, "http_requests_total").items if x.origin == "tail"]
     assert m and m[0].window_start > run.window_end
+
+
+def test_a_tail_that_fell_behind_catches_up_in_bounded_slices() -> None:
+    """Worker down for 45 scenario minutes: each call writes at most one slice, never the whole gap."""
+    from chabagan.application.usecases.analysis.tail import SLICE
+
+    store, world, replay, run, tail = _setup()
+    run = replay.jump_to(run.id, run.window_end + timedelta(minutes=45))
+    calls = 0
+    while tail.run_once(run.id):
+        calls += 1
+        last = store.last_request(run.id)
+        assert last is not None and last.ts <= run.window_end + SLICE * calls
+    assert calls >= 45 // int(SLICE.total_seconds() // 60)
+    assert store.last_request(run.id).ts > run.clock_at - timedelta(minutes=1)  # caught up

@@ -142,3 +142,11 @@ def test_replaying_runs_always_advance() -> None:
     run = _tail_run(0)
     run.status = "replaying"
     assert replay_ticker.needs_clock(_FakeContainer(["AWAITING_APPROVAL"]), run)
+
+
+def test_no_tail_runs_past_the_hard_ceiling_even_with_an_incident_being_worked_on() -> None:
+    """A stuck EXECUTING incident must not grow the run's data without limit (worker ran out of memory)."""
+    limit = int(replay_ticker.MAX_TAIL.total_seconds() // 60)
+    assert replay_ticker.needs_clock(_FakeContainer(["EXECUTING"]), _tail_run(limit - 1))
+    assert not replay_ticker.needs_clock(_FakeContainer(["EXECUTING"]), _tail_run(limit))
+    assert not replay_ticker.needs_clock(_FakeContainer(["DETECTED"]), _tail_run(21 * 60))

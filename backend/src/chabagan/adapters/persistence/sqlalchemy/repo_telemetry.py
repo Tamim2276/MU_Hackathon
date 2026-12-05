@@ -9,7 +9,7 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, tuple_
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -40,6 +40,7 @@ from chabagan.domain.telemetry.run import Run
 
 BACKEND = "fixture-db"
 BATCH = 5_000
+KEY_LOOKUP = 1_000  # keys checked per duplicate lookup (bounded memory, whatever the table size)
 
 
 def _utc(dt: datetime | None) -> datetime | None:
@@ -72,13 +73,16 @@ class SqlTelemetryStore:
     ) -> IngestReport:
         if not rows:
             return IngestReport({kind: 0}, {kind: 0})
-        run_ids = {r["run_id"] for r in rows}
         cols = [getattr(model, k) for k in key]
         with self._s() as s:
-            existing = {
-                tuple(_norm(v) for v in row)
-                for row in s.execute(select(*cols).where(model.run_id.in_(run_ids))).all()
-            }
+            # Look up only the keys being written. Loading every key of the run instead grew with the
+            # table: a tail run with millions of rows put millions of tuples in memory on every write.
+            existing: set[tuple[Any, ...]] = set()
+            wanted = list({tuple(r[c] for c in key) for r in rows})
+            for i in range(0, len(wanted), KEY_LOOKUP):
+                chunk = wanted[i : i + KEY_LOOKUP]
+                found = s.execute(select(*cols).where(tuple_(*cols).in_(chunk))).all()
+                existing.update(tuple(_norm(v) for v in row) for row in found)
             fresh: list[dict[str, Any]] = []
             for r in rows:
                 k = tuple(_norm(r[c]) for c in key)

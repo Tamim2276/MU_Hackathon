@@ -14,7 +14,7 @@ db-up:            ## start only PostgreSQL
 db-reset:         ## drop + recreate schema + seed (development only)
 	cd backend && .venv/bin/python -m chabagan.entrypoints.cli db-reset
 api:              ## one API instance with hot reload on :8000
-	cd backend && .venv/bin/uvicorn chabagan.entrypoints.api.app:create_app --factory --reload --port 8000
+	cd backend && .venv/bin/uvicorn chabagan.entrypoints.api.app:create_app --factory --reload --port 8080
 worker:           ## all worker loops
 	cd backend && .venv/bin/python -m chabagan.entrypoints.worker
 fe:               ## Next.js dev server on :3000

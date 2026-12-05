@@ -14,6 +14,7 @@ Optional names this module reads if another owner registers them: world_state, i
 from __future__ import annotations
 
 import logging
+import threading
 from functools import lru_cache
 from typing import Any
 
@@ -340,9 +341,21 @@ def register(container: Any, settings: Any) -> None:
     )
 
 
-@lru_cache(maxsize=1)
+_default_lock = threading.Lock()
+
+
 def default_container() -> Any:
-    """The process-wide container for routers and worker loops (tests override `container_dep`)."""
+    """The process-wide container for routers and worker loops (tests override `container_dep`).
+
+    lru_cache alone is not thread-safe on the first call: loop threads starting together would each build
+    a container. The lock makes the first build happen once.
+    """
+    with _default_lock:
+        return _build_default()
+
+
+@lru_cache(maxsize=1)
+def _build_default() -> Any:
     from chabagan.adapters.config.settings import Settings
     from chabagan.entrypoints.wiring import build
 

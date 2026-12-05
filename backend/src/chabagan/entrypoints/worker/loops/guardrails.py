@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 
+from chabagan.domain.shared.errors import NotFound
 from chabagan.entrypoints import wiring
 from chabagan.entrypoints.worker.loop import Loop
 
@@ -20,6 +21,9 @@ def scan_new_incidents(container: object) -> int:
             continue
         try:
             flagged += svc.flag_incident(row["id"])
+            _done.add(row["id"])
+        except NotFound as err:  # the incident's run is gone: nothing to scan, and retrying cannot help
+            log.warning("guardrail scan skipped for %s: %s", row["id"], err)
             _done.add(row["id"])
         except Exception:  # one bad run must not stop the others; retried next tick
             log.exception("guardrail scan failed for %s", row["id"])
